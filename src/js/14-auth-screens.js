@@ -42,6 +42,7 @@ function authScreen(mode = 'in', msg) {
     mode !== 'reset' ? h('label', { class: 'field' }, 'Password', pwEye(pw)) : null,
     mode === 'in' ? h('label', { class: 'check keep' }, keep, 'Keep me signed in on this device') : null,
     err, info, btn,
+    mode === 'in' && passkeysSupported() ? h('button', { type: 'button', class: 'btn wide passkey', 'data-passkey-signin': '1', onclick: e => passkeySignIn(e.currentTarget) }, icon('key', 16), 'Sign in with fingerprint or Face ID') : null,
     mode === 'in' ? h('div', { class: 'links forgot' },
       h('button', { type: 'button', class: 'link', 'data-forgot': 'pw', onclick: () => authScreen('reset') }, 'Forgot password?'),
       h('button', { type: 'button', class: 'link', 'data-forgot': 'email', onclick: () => forgotEmailSheet() }, 'Forgot which email?')) : null,

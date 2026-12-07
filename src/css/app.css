@@ -1403,3 +1403,5 @@ input[type=date]::-webkit-date-and-time-value{text-align:start}
 .side .sidemore-t .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-left:auto}
 .side .sidemore{display:flex;flex-direction:column}
 .side .allproj .t{color:var(--mute);font-size:13px}
+.auth .btn.passkey{margin-top:8px;gap:8px;justify-content:center}
+.pklist{display:flex;flex-direction:column;gap:2px}
