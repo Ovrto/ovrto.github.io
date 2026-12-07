@@ -36,6 +36,7 @@ async function boot() {
     await Promise.all([loadPrefs(), loadWorkspaces()]); applyTheme();
     if (joined.ws && S.wsList.some(w => w.id === joined.ws)) { S.prefs.last_workspace = joined.ws; savePrefs({ last_workspace: joined.ws }); setTimeout(() => toast(`You joined ${S.ws?.name || 'the team'}`), 900); }
     else if (joined.err) setTimeout(() => toast(joined.err, null, 8000), 900);
+    setTimeout(() => offerPasskey(), 2500); // signed in with the password on a phone that can use Face ID: offer it once
     if (!S.wsList.length) { await setupTeamScreen(); return; }
     const want = S.prefs.last_workspace && S.wsList.find(w => w.id === S.prefs.last_workspace);
     S.ws = want || S.wsList[0]; store.set('appName', S.ws.app_name);

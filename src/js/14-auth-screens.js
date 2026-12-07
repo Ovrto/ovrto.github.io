@@ -43,6 +43,7 @@ function authScreen(mode = 'in', msg) {
     mode === 'in' ? h('label', { class: 'check keep' }, keep, 'Keep me signed in on this device') : null,
     err, info, btn,
     mode === 'in' && passkeysSupported() ? h('button', { type: 'button', class: 'btn wide passkey', 'data-passkey-signin': '1', onclick: e => passkeySignIn(e.currentTarget) }, icon('key', 16), 'Sign in with fingerprint or Face ID') : null,
+    mode === 'in' && passkeysSupported() && !store.get('hasPasskey', false) ? h('p', { class: 'note pkhint', text: 'First time? Sign in with your password, then Ovrto offers to add your fingerprint or Face ID.' }) : null,
     mode === 'in' ? h('div', { class: 'links forgot' },
       h('button', { type: 'button', class: 'link', 'data-forgot': 'pw', onclick: () => authScreen('reset') }, 'Forgot password?'),
       h('button', { type: 'button', class: 'link', 'data-forgot': 'email', onclick: () => forgotEmailSheet() }, 'Forgot which email?')) : null,
@@ -57,7 +58,7 @@ function authScreen(mode = 'in', msg) {
     const done = busy(btn, 'One moment…');
     try {
       const redirect = location.origin + location.pathname + (mode === 'up' && joinTok ? '?join=' + joinTok : '');
-      if (mode === 'in') { keepSignedIn(keep.checked); const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pw.value }); if (error) throw error; }
+      if (mode === 'in') { keepSignedIn(keep.checked); const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pw.value }); if (error) throw error; store.set('offerPasskey', true); }
       else if (mode === 'up') {
         const { data, error } = await sb.auth.signUp({ email: email.value.trim(), password: pw.value, options: { data: Object.assign({ full_name: name.value.trim() }, joinTok ? { join: joinTok } : {}), emailRedirectTo: redirect } }); if (error) throw error;
         store.set('newcomer', true);

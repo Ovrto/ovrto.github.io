@@ -1405,3 +1405,4 @@ input[type=date]::-webkit-date-and-time-value{text-align:start}
 .side .allproj .t{color:var(--mute);font-size:13px}
 .auth .btn.passkey{margin-top:8px;gap:8px;justify-content:center}
 .pklist{display:flex;flex-direction:column;gap:2px}
+.auth .pkhint{font-size:12px;text-align:center;margin:6px 0 0;color:var(--mute)}

@@ -27,7 +27,7 @@ function passkeyClient() {
 }
 function passkeyErr(e) {
   const code = e?.code || '', msg = String(e?.message || e || '');
-  if (e?.name === 'NotAllowedError' || /cancel|abort|not allowed/i.test(msg)) return 'Cancelled. Nothing changed.';
+  if (e?.name === 'NotAllowedError' || /cancel|abort|not allowed/i.test(msg)) return store.get('hasPasskey', false) ? 'Cancelled. Nothing changed.' : 'No fingerprint or Face ID is added on this device yet. Sign in with your password once, and Ovrto will offer to add it.';
   if (code === 'passkey_disabled') return 'Fingerprint sign-in is turned off for Ovrto. An admin can turn it on.';
   if (code === 'webauthn_credential_not_found') return 'This fingerprint or face isn’t linked to an Ovrto account yet. Sign in with your password, then add it in Settings.';
   if (code === 'webauthn_credential_exists') return 'This device is already added.';
@@ -82,4 +82,20 @@ function passkeysPanel() {
   box.append(h('p', { class: 'note', text: 'Sign in with your fingerprint or Face ID instead of typing your password. Add each phone or laptop you use. Your password still works.' }), list, h('div', {}, add));
   load();
   return box;
+}
+
+/* after a password sign-in: offer Face ID once per device (Not now asks again in 2 weeks) */
+function offerPasskey() {
+  if (!store.get('offerPasskey', false)) return;
+  store.del('offerPasskey');
+  if (!passkeysSupported() || store.get('hasPasskey', false) || Date.now() < (store.get('pkLater', 0) || 0) || currentSheet() || !S.session) return;
+  openSheet({ title: 'Sign in faster next time?', kind: 'center', key: 'offerPasskey', build: sh => {
+    const yes = h('button', { class: 'btn pri', 'data-pk-yes': '1', onclick: async () => {
+      const done = busy(yes, 'Waiting for your fingerprint or face…');
+      try { const c = await passkeyClientSignedIn(); const { error } = await c.auth.registerPasskey(); if (error) throw error; store.set('hasPasskey', true); closeSheet(true); toast('Added. Next time, sign in with your fingerprint or face.'); }
+      catch (e) { done(); toast(passkeyErr(e), null, 6000); }
+    } }, icon('key', 16), 'Use fingerprint or Face ID');
+    sh.append(h('div', { class: 'sbody' }, h('p', { text: 'Add your fingerprint or Face ID on this device, and you won’t need to type your password here again. Your password still works.' })),
+      h('div', { class: 'sfoot' }, h('button', { class: 'btn ghost', 'data-pk-later': '1', onclick: () => { store.set('pkLater', Date.now() + 14 * 864e5); closeSheet(true); } }, 'Not now'), h('span', { class: 'sp' }), yes));
+  } });
 }

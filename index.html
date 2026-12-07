@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KzMwe8jvp2JuIli/BEPmIUhLpDVrzvw0YlPAtu/SBYg=' 'sha256-XdVllEJUUlY2mpnvkJOutvZqFFdAOpa9N/wxN6Bu9/U=' 'sha256-ZiBrpT/eGLt2UkiU6+eIeFgN01TG9JsJ+tcNGf4EO0U=' https://cdn.jsdelivr.net https://8x8.vc; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; media-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; connect-src 'self' https://epictdzctjgbsctobejh.supabase.co wss://epictdzctjgbsctobejh.supabase.co https://cdn.jsdelivr.net https://api.languagetool.org; frame-src https://8x8.vc https://*.8x8.vc; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KzMwe8jvp2JuIli/BEPmIUhLpDVrzvw0YlPAtu/SBYg=' 'sha256-XdVllEJUUlY2mpnvkJOutvZqFFdAOpa9N/wxN6Bu9/U=' 'sha256-LLkYsTTPJuwU+HARfh8AJOybWyD8mHlSC0KivoHt+VE=' https://cdn.jsdelivr.net https://8x8.vc; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; media-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; connect-src 'self' https://epictdzctjgbsctobejh.supabase.co wss://epictdzctjgbsctobejh.supabase.co https://cdn.jsdelivr.net https://api.languagetool.org; frame-src https://8x8.vc https://*.8x8.vc; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="ovrto-build" content="b419a5cee8e3">
+<meta name="ovrto-build" content="899d76201877">
 <title>Ovrto</title>
 <meta name="description" content="Over to you. Every task shows whose turn it is.">
 <meta name="theme-color" content="#0D0D0F">
@@ -1429,6 +1429,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:start}
 .side .allproj .t{color:var(--mute);font-size:13px}
 .auth .btn.passkey{margin-top:8px;gap:8px;justify-content:center}
 .pklist{display:flex;flex-direction:column;gap:2px}
+.auth .pkhint{font-size:12px;text-align:center;margin:6px 0 0;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -4704,7 +4705,7 @@ addEventListener('online', () => { if (S.ws) { flushOutbox(); setupRealtime(); c
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkUpdate(); if (S.ws) { flushOutbox(); setupRealtime(); catchUp(); } } });
 
 /* a new version was uploaded: phones (and apps saved to the home screen) pick it up by themselves */
-const BUILD = 'b419a5cee8e3';
+const BUILD = '899d76201877';
 let updLast = 0, updShown = false;
 async function checkUpdate(force) {
   if (!force && Date.now() - updLast < 60000) return; updLast = Date.now();
@@ -4765,6 +4766,7 @@ function authScreen(mode = 'in', msg) {
     mode === 'in' ? h('label', { class: 'check keep' }, keep, 'Keep me signed in on this device') : null,
     err, info, btn,
     mode === 'in' && passkeysSupported() ? h('button', { type: 'button', class: 'btn wide passkey', 'data-passkey-signin': '1', onclick: e => passkeySignIn(e.currentTarget) }, icon('key', 16), 'Sign in with fingerprint or Face ID') : null,
+    mode === 'in' && passkeysSupported() && !store.get('hasPasskey', false) ? h('p', { class: 'note pkhint', text: 'First time? Sign in with your password, then Ovrto offers to add your fingerprint or Face ID.' }) : null,
     mode === 'in' ? h('div', { class: 'links forgot' },
       h('button', { type: 'button', class: 'link', 'data-forgot': 'pw', onclick: () => authScreen('reset') }, 'Forgot password?'),
       h('button', { type: 'button', class: 'link', 'data-forgot': 'email', onclick: () => forgotEmailSheet() }, 'Forgot which email?')) : null,
@@ -4779,7 +4781,7 @@ function authScreen(mode = 'in', msg) {
     const done = busy(btn, 'One moment…');
     try {
       const redirect = location.origin + location.pathname + (mode === 'up' && joinTok ? '?join=' + joinTok : '');
-      if (mode === 'in') { keepSignedIn(keep.checked); const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pw.value }); if (error) throw error; }
+      if (mode === 'in') { keepSignedIn(keep.checked); const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pw.value }); if (error) throw error; store.set('offerPasskey', true); }
       else if (mode === 'up') {
         const { data, error } = await sb.auth.signUp({ email: email.value.trim(), password: pw.value, options: { data: Object.assign({ full_name: name.value.trim() }, joinTok ? { join: joinTok } : {}), emailRedirectTo: redirect } }); if (error) throw error;
         store.set('newcomer', true);
@@ -4911,7 +4913,7 @@ function passkeyClient() {
 }
 function passkeyErr(e) {
   const code = e?.code || '', msg = String(e?.message || e || '');
-  if (e?.name === 'NotAllowedError' || /cancel|abort|not allowed/i.test(msg)) return 'Cancelled. Nothing changed.';
+  if (e?.name === 'NotAllowedError' || /cancel|abort|not allowed/i.test(msg)) return store.get('hasPasskey', false) ? 'Cancelled. Nothing changed.' : 'No fingerprint or Face ID is added on this device yet. Sign in with your password once, and Ovrto will offer to add it.';
   if (code === 'passkey_disabled') return 'Fingerprint sign-in is turned off for Ovrto. An admin can turn it on.';
   if (code === 'webauthn_credential_not_found') return 'This fingerprint or face isn’t linked to an Ovrto account yet. Sign in with your password, then add it in Settings.';
   if (code === 'webauthn_credential_exists') return 'This device is already added.';
@@ -4967,6 +4969,22 @@ function passkeysPanel() {
   load();
   return box;
 }
+
+/* after a password sign-in: offer Face ID once per device (Not now asks again in 2 weeks) */
+function offerPasskey() {
+  if (!store.get('offerPasskey', false)) return;
+  store.del('offerPasskey');
+  if (!passkeysSupported() || store.get('hasPasskey', false) || Date.now() < (store.get('pkLater', 0) || 0) || currentSheet() || !S.session) return;
+  openSheet({ title: 'Sign in faster next time?', kind: 'center', key: 'offerPasskey', build: sh => {
+    const yes = h('button', { class: 'btn pri', 'data-pk-yes': '1', onclick: async () => {
+      const done = busy(yes, 'Waiting for your fingerprint or face…');
+      try { const c = await passkeyClientSignedIn(); const { error } = await c.auth.registerPasskey(); if (error) throw error; store.set('hasPasskey', true); closeSheet(true); toast('Added. Next time, sign in with your fingerprint or face.'); }
+      catch (e) { done(); toast(passkeyErr(e), null, 6000); }
+    } }, icon('key', 16), 'Use fingerprint or Face ID');
+    sh.append(h('div', { class: 'sbody' }, h('p', { text: 'Add your fingerprint or Face ID on this device, and you won’t need to type your password here again. Your password still works.' })),
+      h('div', { class: 'sfoot' }, h('button', { class: 'btn ghost', 'data-pk-later': '1', onclick: () => { store.set('pkLater', Date.now() + 14 * 864e5); closeSheet(true); } }, 'Not now'), h('span', { class: 'sp' }), yes));
+  } });
+}
 /* ═════════════ boot ═════════════ */
 let recovering = false, booting = false;
 async function switchWs(id) {
@@ -5005,6 +5023,7 @@ async function boot() {
     await Promise.all([loadPrefs(), loadWorkspaces()]); applyTheme();
     if (joined.ws && S.wsList.some(w => w.id === joined.ws)) { S.prefs.last_workspace = joined.ws; savePrefs({ last_workspace: joined.ws }); setTimeout(() => toast(`You joined ${S.ws?.name || 'the team'}`), 900); }
     else if (joined.err) setTimeout(() => toast(joined.err, null, 8000), 900);
+    setTimeout(() => offerPasskey(), 2500); // signed in with the password on a phone that can use Face ID: offer it once
     if (!S.wsList.length) { await setupTeamScreen(); return; }
     const want = S.prefs.last_workspace && S.wsList.find(w => w.id === S.prefs.last_workspace);
     S.ws = want || S.wsList[0]; store.set('appName', S.ws.app_name);
@@ -10550,6 +10569,7 @@ Object.assign(AR.exact, {"Less": "أقل"});
 AR.patterns.unshift(["^All projects \\((\\d+)\\)$", "كل المشاريع ($1)"]);
 Object.assign(AR.exact, {"Fingerprint & Face ID": "البصمة و Face ID", "Sign in with fingerprint or Face ID": "ادخل بالبصمة أو Face ID", "Waiting for your fingerprint or face…": "مستنيين بصمتك أو وشك…", "Add this device": "ضيف الجهاز ده", "No devices yet.": "لسه مفيش أجهزة.", "Sign in with your fingerprint or Face ID instead of typing your password. Add each phone or laptop you use. Your password still works.": "ادخل ببصمتك أو Face ID بدل ما تكتب الباسورد. ضيف كل موبايل أو لابتوب بتستخدمه. والباسورد هيفضل شغال.", "Added. Next time, sign in with your fingerprint or face.": "اتضاف. المرة الجاية ادخل ببصمتك أو وشك.", "Removed. That device signs in with the password again.": "اتشال. الجهاز ده هيدخل بالباسورد تاني.", "Cancelled. Nothing changed.": "اتلغى. ما اتغيرش حاجة.", "Fingerprint sign-in is turned off for Ovrto. An admin can turn it on.": "الدخول بالبصمة مقفول في Ovrto. الأدمن يقدر يشغّله.", "This fingerprint or face isn’t linked to an Ovrto account yet. Sign in with your password, then add it in Settings.": "البصمة أو الوش ده مش مربوط بحساب على Ovrto لسه. ادخل بالباسورد، وبعدين ضيفه من الإعدادات.", "This device is already added.": "الجهاز ده متضاف بالفعل.", "You’ve added the most devices allowed. Remove one first.": "ضفت أقصى عدد أجهزة. شيل واحد الأول.", "Confirm your email first, then try again.": "أكّد إيميلك الأول، وبعدين جرّب تاني.", "That didn’t work. Try again, or use your password.": "ما نفعش. جرّب تاني، أو ادخل بالباسورد.", "This browser can’t use fingerprint or Face ID sign-in. Try Chrome, Safari or Edge on your phone or laptop.": "المتصفح ده ما بيدعمش الدخول بالبصمة أو Face ID. جرّب Chrome أو Safari أو Edge على موبايلك أو اللابتوب.", "Couldn’t load fingerprint sign-in. Check your connection and try again.": "ما قدرناش نحمّل الدخول بالبصمة. اتأكد من النت وجرّب تاني.", "Passkey": "مفتاح دخول", "Sign in first.": "ادخل الأول.", "Removing…": "بنشيله…"});
 AR.patterns.unshift(["^Added (.+) · last used (.+)$", "اتضاف $1 · آخر استخدام $2"], ["^Added (\\d.+)$", "اتضاف $1"]);
+Object.assign(AR.exact, {"First time? Sign in with your password, then Ovrto offers to add your fingerprint or Face ID.": "أول مرة؟ ادخل بالباسورد، وبعدها Ovrto هيعرض عليك تضيف بصمتك أو Face ID.", "No fingerprint or Face ID is added on this device yet. Sign in with your password once, and Ovrto will offer to add it.": "لسه مفيش بصمة أو Face ID متضافة على الجهاز ده. ادخل بالباسورد مرة، وOvrto هيعرض عليك تضيفها.", "Sign in faster next time?": "تدخل أسرع المرة الجاية؟", "Use fingerprint or Face ID": "استخدم البصمة أو Face ID", "Add your fingerprint or Face ID on this device, and you won’t need to type your password here again. Your password still works.": "ضيف بصمتك أو Face ID على الجهاز ده، ومش هتحتاج تكتب الباسورد هنا تاني. والباسورد هيفضل شغال.", "Not now": "مش دلوقتي"});
 var LANG = (() => { try { return JSON.parse(localStorage.getItem('baton.lang') || '"en"') === 'ar' ? 'ar' : 'en'; } catch { return 'en'; } })();
 const isAr = () => LANG === 'ar';
 var I18N_SKIP = '.row .t,.tc:not(.waitrow) .tt>b,.card>.t,.inrow .t,.stuck-row .t,.rv-item .t,.md,.mdbox,.mbody,.ev .txt,.ttl,textarea,input,select,[contenteditable],code,pre,kbd,.notr,.wordmark,.wm-anim,.mark-anim,.plate,.cp-t b,.cp-in>h1,.mhead b,.cv-name b,.chip-task,.mention,.toast .notr,.cl-row .nm>div:first-child,.prow .nm>div:first-child';
