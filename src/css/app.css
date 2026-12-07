@@ -1400,3 +1400,6 @@ input[type=date]::-webkit-date-and-time-value{text-align:start}
 .invwait{display:flex;flex-direction:column;gap:2px;padding:12px 16px 4px}
 .invstate{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--ink);vertical-align:1px}
 .invstate.old{background:color-mix(in srgb,var(--danger,#c0392b) 16%,transparent);color:var(--danger,#c0392b)}
+.side .sidemore-t .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-left:auto}
+.side .sidemore{display:flex;flex-direction:column}
+.side .allproj .t{color:var(--mute);font-size:13px}

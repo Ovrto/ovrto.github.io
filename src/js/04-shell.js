@@ -49,7 +49,7 @@ function renderSide() {
       h('button', { class: 'wschip', title: 'Switch workspace', onclick: e => wsMenu(e.currentTarget) }, S.ws.name), bellButton()),
     h('button', { class: 'navi', 'data-gsearch': '1', onclick: () => cmdk.open(), style: { color: 'var(--mute)', marginBottom: '6px', border: '1px solid var(--line)' } }, icon('search', 16), h('span', { class: 't', text: 'Search or jump to…' }), h('kbd', { text: navigator.platform?.includes('Mac') ? '⌘K' : 'Ctrl K' })),
     h('nav', { class: 'nav' },
-      ...sideOrder([
+      ...sideMain([
         ['home', homeKind() ? navItem({ v: 'home' }, HOME_NAME[homeKind()], icon(HOME_ICON[homeKind()])) : null],
         ['myturn', navItem({ v: 'myturn' }, 'My turn', icon('turn'), myTurnCount())],
         ['company', canSeeSomeMoney() ? navItem({ v: 'company' }, canSeeMoney() ? 'Company' : 'Hardware', icon('company')) : null],
@@ -74,16 +74,44 @@ function renderSide() {
         ['insights', isAdmin() ? navItem({ v: 'insights' }, 'Insights', icon('chart')) : null],
         ['report', isAdmin() ? h('button', { class: 'navi', 'data-nav': 'report', onclick: () => openWeeklyReport() }, icon('export'), h('span', { class: 't', text: 'Weekly report' })) : null],
         ['owner', ownerAdmin ? navItem({ v: 'owner' }, 'Ovrto owner', icon('mark')) : null]].filter(([k]) => !pageHidden(k))),
-      hasHiddenPages() ? h('button', { class: 'navi allpages', 'data-nav': 'allpages', onclick: () => toggleAllPages() }, icon(showAllPages() ? 'eye' : 'menu'), h('span', { class: 't', text: showAllPages() ? 'Only my department’s pages' : 'Show all pages' })) : null,
       h('h4', {}, 'Views', h('button', { 'aria-label': 'New view', title: 'New view', onclick: () => newViewFromCurrent() }, icon('plus', 14))),
-      mine.length || shared.length ? [...mine, ...shared].map(v => navItem({ v: 'view', id: v.id }, v.name + (v.shared && v.owner_id !== uid() ? ' · shared' : ''), icon('view'))) : h('div', { class: 'note', style: { padding: '0 8px' }, text: 'Filter any list, then save it here.' }),
-      h('h4', {}, 'Projects', isAdmin() || true ? h('button', { 'aria-label': 'New project', title: 'New project', onclick: () => openNewProject() }, icon('plus', 14)) : null),
-      S.projects.map(p => navItem({ v: 'project', id: p.id }, p.name, h('span', { class: 'ico' }, h('span', { class: 'swatch', style: { width: '10px', height: '10px', background: p.color, borderRadius: '2px' } })), S.tasks.filter(t => t.project_id === p.id && !isClosed(t)).length || null))),
+      ...[...mine, ...shared].map(v => navItem({ v: 'view', id: v.id }, v.name + (v.shared && v.owner_id !== uid() ? ' · shared' : ''), icon('view'))),
+      h('h4', {}, 'Projects', h('button', { 'aria-label': 'New project', title: 'New project', onclick: () => openNewProject() }, icon('plus', 14))),
+      ...sideProjects()),
     h('div', { class: 'sidefoot' },
       h('button', { onclick: () => openSettings('me'), 'aria-label': 'My profile', style: { display: 'flex', alignItems: 'center', gap: '8px', flex: '1', minWidth: '0' } }, avatar(m, { size: 'lg' }), h('span', { class: 'who', text: dname(m) })),
       isAdmin() ? h('button', { class: 'x', 'aria-label': 'Add members', title: 'Add members', onclick: () => openSettings('workspace', 'invites') }, icon('invite')) : null,
       h('button', { class: 'x', 'aria-label': 'Help', title: 'Help & tours', onclick: () => openHelp() }, icon('help')),
       h('button', { class: 'x', 'aria-label': 'Settings', title: 'Settings', 'data-tour': 'settings-btn', onclick: () => openSettings(isAdmin() ? 'workspace' : 'me') }, icon('gear'))));
+}
+/* The side menu stays short: My turn, Chat and the pages this person's job needs; everything else waits under More */
+function sideMain(pairs) {
+  const pins = deptPins(); const CORE = ['home', 'myturn', 'chat'];
+  const top = pairs.filter(([k]) => CORE.includes(k) || pins.includes(k) || S.route.v === k || (k === 'review' && reviewCount() > 0));
+  const rest = pairs.filter(x => !top.includes(x));
+  const out = sideOrder(top);
+  if (!rest.length && !hasHiddenPages()) return out;
+  const open = store.get('sideMore', false);
+  const restEls = sideOrder(rest);
+  const busy = restEls.some(el => el && el.querySelector && el.querySelector('.badge'));
+  out.push(h('button', { class: 'navi sidemore-t', 'data-nav': 'more', 'aria-expanded': String(open), onclick: () => { store.set('sideMore', !open); render(); } },
+    icon('menu'), h('span', { class: 't', text: open ? 'Less' : 'More' }), busy && !open ? h('span', { class: 'dot', 'aria-label': 'Something new inside' }) : h('span', { class: 'n', text: open ? '' : String(rest.length) })));
+  if (open) out.push(h('div', { class: 'sidemore' }, ...restEls,
+    hasHiddenPages() ? h('button', { class: 'navi allpages', 'data-nav': 'allpages', onclick: () => toggleAllPages() }, icon(showAllPages() ? 'eye' : 'menu'), h('span', { class: 't', text: showAllPages() ? 'Only my department’s pages' : 'Show all pages' })) : null));
+  return out;
+}
+/* Projects in the side menu: only the ones with your open work (up to 6); the rest are one tap away */
+function sideProjects() {
+  const open = p => S.tasks.filter(t => t.project_id === p.id && !isClosed(t)).length;
+  const mineN = p => S.tasks.filter(t => t.project_id === p.id && !isClosed(t) && (t.assignee_id === uid() || t.turn_owner === uid())).length;
+  let list = S.projects.filter(p => mineN(p) > 0).sort((a, b) => mineN(b) - mineN(a));
+  if (!list.length) list = S.projects.filter(p => open(p) > 0).sort((a, b) => open(b) - open(a));
+  list = list.slice(0, 6);
+  const cur = S.route.v === 'project' && S.projects.find(p => p.id === S.route.id);
+  if (cur && !list.includes(cur)) list.push(cur);
+  const items = list.map(p => navItem({ v: 'project', id: p.id }, p.name, h('span', { class: 'ico' }, h('span', { class: 'swatch', style: { width: '10px', height: '10px', background: p.color, borderRadius: '2px' } })), open(p) || null));
+  if (S.projects.length > list.length) items.push(h('button', { class: 'navi allproj', 'data-nav': 'allprojects', onclick: () => go({ v: 'projects' }) }, h('span', { class: 'ico' }), h('span', { class: 't', text: `All projects (${S.projects.length})` })));
+  return items;
 }
 /* My turn stays first; the pages this person's job needs come next, then the rest in the usual order */
 function sideOrder(pairs) {
