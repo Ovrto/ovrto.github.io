@@ -1,6 +1,6 @@
 # Ovrto
 
-Over to you. Every task shows whose turn it is. Live at https://fatmasalah-tam.github.io/SSS-tasks/
+Over to you. Every task shows whose turn it is. Live at https://ovrto.github.io/
 
 ## How it is made
 
