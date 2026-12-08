@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KzMwe8jvp2JuIli/BEPmIUhLpDVrzvw0YlPAtu/SBYg=' 'sha256-XdVllEJUUlY2mpnvkJOutvZqFFdAOpa9N/wxN6Bu9/U=' 'sha256-LLkYsTTPJuwU+HARfh8AJOybWyD8mHlSC0KivoHt+VE=' https://cdn.jsdelivr.net https://8x8.vc; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; media-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; connect-src 'self' https://epictdzctjgbsctobejh.supabase.co wss://epictdzctjgbsctobejh.supabase.co https://cdn.jsdelivr.net https://api.languagetool.org; frame-src https://8x8.vc https://*.8x8.vc; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KzMwe8jvp2JuIli/BEPmIUhLpDVrzvw0YlPAtu/SBYg=' 'sha256-XdVllEJUUlY2mpnvkJOutvZqFFdAOpa9N/wxN6Bu9/U=' 'sha256-UANwa/OCmtD7rXBQ7+eOPpZusLp5YT+PTV4z9+aO9Uw=' https://cdn.jsdelivr.net https://8x8.vc; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; media-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; connect-src 'self' https://epictdzctjgbsctobejh.supabase.co wss://epictdzctjgbsctobejh.supabase.co https://cdn.jsdelivr.net https://api.languagetool.org; frame-src https://8x8.vc https://*.8x8.vc; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="ovrto-build" content="899d76201877">
+<meta name="ovrto-build" content="062d592f9d18">
 <title>Ovrto</title>
 <meta name="description" content="Over to you. Every task shows whose turn it is.">
 <meta name="theme-color" content="#0D0D0F">
@@ -1430,6 +1430,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:start}
 .auth .btn.passkey{margin-top:8px;gap:8px;justify-content:center}
 .pklist{display:flex;flex-direction:column;gap:2px}
 .auth .pkhint{font-size:12px;text-align:center;margin:6px 0 0;color:var(--mute)}
+.more .mchev{margin-inline-start:auto;display:inline-flex;transition:transform .15s}.more .mchev.open{transform:rotate(180deg)}
 </style>
 </head>
 <body>
@@ -3229,7 +3230,12 @@ function drawNotifs() {
   c.sh.append(body); body.scrollTop = st;
 }
 
-/* ── More (phone): everything that lives in the sidebar on a computer ── */
+/* ── More (phone): your pages up top; the rest folded under "More pages", like the side menu on a computer ── */
+function morePagesToggle() {
+  const open = store.get('moreOpen', false);
+  return h('button', { class: 'navi more-i', 'data-more-toggle': '1', 'aria-expanded': String(open), onclick: () => { store.set('moreOpen', !open); closeSheet(true); openMore(); } },
+    icon('menu'), h('span', { class: 't', text: open ? 'Fewer pages' : 'More pages' }), h('span', { class: 'mchev' + (open ? ' open' : '') }, icon('chev', 16)));
+}
 function openMore() {
   const m = me();
   openSheet({ title: 'More', kind: 'right', key: 'more', build: sh => {
@@ -3240,25 +3246,27 @@ function openMore() {
       morePins().length ? h('div', { class: 'more-g', 'data-dept-pins': '1' }, h('div', { class: 'more-h', text: 'Your pages' }), morePins().map(v => it(PAGE_ICON[v], PAGE_LABEL[v], () => go({ v }), v === 'approvals' && approvalsBadge() ? h('span', { class: 'badge', text: String(approvalsBadge()) }) : null))) : null,
       h('div', { class: 'more-g' },
         it('bell', 'Notifications', () => openNotifs(), n ? h('span', { class: 'badge', text: n > 99 ? '99+' : String(n) }) : null),
-        canSeeSomeMoney() && !pinned('company') && !pageHidden('company') ? it('company', canSeeMoney() ? 'Company' : 'Hardware', () => go({ v: 'company' })) : null,
-        dealsInMenu() && !pinned('deals') && !pageHidden('deals') ? it('deal', 'Deals', () => go({ v: 'deals' })) : null,
-        pinned('projects') || pageHidden('projects') ? null : it('folder', 'Projects', () => go({ v: 'projects' })),
-        pinned('approvals') ? null : it('check', 'Approvals', () => go({ v: 'approvals' }), approvalsBadge() ? h('span', { class: 'badge', text: String(approvalsBadge()) }) : null),
-        inDept(myMember(), 'hr', 'management') || isAdmin() ? it('invite', 'Start onboarding', () => openOnboarding()) : null,
-        ...['visits', 'tickets', 'devices', 'tests', 'incidents', 'stock'].filter(v => !pinned(v) && !pageHidden(v)).map(v => it(PAGE_ICON[v], PAGE_LABEL[v], () => go({ v }))),
-        pinned('vault') || pageHidden('vault') ? null : it('key', 'Passwords', () => go({ v: 'vault' })),
-        it('leave', 'Going on leave', () => openLeave()),
-        canInvite() ? it('invite', 'Add members', () => openInviteSheet()) : null,
-        isAdmin() && !pinned('insights') && !pageHidden('insights') ? it('chart', 'Insights', () => go({ v: 'insights' })) : null,
-        isAdmin() ? it('export', 'Weekly report', () => openWeeklyReport()) : null,
-        ownerAdmin ? it('mark', 'Ovrto owner', () => go({ v: 'owner' })) : null,
-        hasHiddenPages() ? it(showAllPages() ? 'eye' : 'menu', showAllPages() ? 'Only my department’s pages' : 'Show all pages', () => toggleAllPages()) : null,
-        it('upload', 'Import tasks', () => openImport()),
-        it('export', 'Export', () => openExport())),
+        !pinned('approvals') && approvalsBadge() ? it('check', 'Approvals', () => go({ v: 'approvals' }), h('span', { class: 'badge', text: String(approvalsBadge()) })) : null,
+        morePagesToggle()),
+      store.get('moreOpen', false) ? h('div', { class: 'more-g', 'data-more-pages': '1' },
+          canSeeSomeMoney() && !pinned('company') && !pageHidden('company') ? it('company', canSeeMoney() ? 'Company' : 'Hardware', () => go({ v: 'company' })) : null,
+          dealsInMenu() && !pinned('deals') && !pageHidden('deals') ? it('deal', 'Deals', () => go({ v: 'deals' })) : null,
+          pinned('projects') || pageHidden('projects') ? null : it('folder', 'Projects', () => go({ v: 'projects' })),
+          pinned('approvals') ? null : it('check', 'Approvals', () => go({ v: 'approvals' }), approvalsBadge() ? h('span', { class: 'badge', text: String(approvalsBadge()) }) : null),
+          inDept(myMember(), 'hr', 'management') || isAdmin() ? it('invite', 'Start onboarding', () => openOnboarding()) : null,
+          ...['visits', 'tickets', 'devices', 'tests', 'incidents', 'stock'].filter(v => !pinned(v) && !pageHidden(v)).map(v => it(PAGE_ICON[v], PAGE_LABEL[v], () => go({ v }))),
+          pinned('vault') || pageHidden('vault') ? null : it('key', 'Passwords', () => go({ v: 'vault' })),
+          it('leave', 'Going on leave', () => openLeave()),
+          canInvite() ? it('invite', 'Add members', () => openInviteSheet()) : null,
+          isAdmin() && !pinned('insights') && !pageHidden('insights') ? it('chart', 'Insights', () => go({ v: 'insights' })) : null,
+          isAdmin() ? it('export', 'Weekly report', () => openWeeklyReport()) : null,
+          ownerAdmin ? it('mark', 'Ovrto owner', () => go({ v: 'owner' })) : null,
+          hasHiddenPages() ? it(showAllPages() ? 'eye' : 'menu', showAllPages() ? 'Only my department’s pages' : 'Show all pages', () => toggleAllPages()) : null,
+          it('upload', 'Import tasks', () => openImport()),
+          it('export', 'Export', () => openExport())) : null,
       h('div', { class: 'more-g' },
-        isAdmin() ? it('gear', 'Workspace settings', () => openSettings('workspace')) : null,
         it('person', 'My settings', () => openSettings('me')),
-        it('bell', 'Notifications & sounds', () => openSettings('me', 'notify')),
+        isAdmin() ? it('gear', 'Workspace settings', () => openSettings('workspace')) : null,
         h('button', { class: 'navi more-i', onclick: e => wsMenu(e.currentTarget) }, icon('folder'), h('span', { class: 't', text: 'Workspace' }), h('span', { class: 'n', text: S.ws.name })),
         it('help', 'Help & tours', () => openHelp())),
       h('div', { class: 'more-g' }, it('out', 'Sign out', () => signOut()))));
@@ -4705,7 +4713,7 @@ addEventListener('online', () => { if (S.ws) { flushOutbox(); setupRealtime(); c
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkUpdate(); if (S.ws) { flushOutbox(); setupRealtime(); catchUp(); } } });
 
 /* a new version was uploaded: phones (and apps saved to the home screen) pick it up by themselves */
-const BUILD = '899d76201877';
+const BUILD = '062d592f9d18';
 let updLast = 0, updShown = false;
 async function checkUpdate(force) {
   if (!force && Date.now() - updLast < 60000) return; updLast = Date.now();
@@ -10570,6 +10578,7 @@ AR.patterns.unshift(["^All projects \\((\\d+)\\)$", "كل المشاريع ($1)"
 Object.assign(AR.exact, {"Fingerprint & Face ID": "البصمة و Face ID", "Sign in with fingerprint or Face ID": "ادخل بالبصمة أو Face ID", "Waiting for your fingerprint or face…": "مستنيين بصمتك أو وشك…", "Add this device": "ضيف الجهاز ده", "No devices yet.": "لسه مفيش أجهزة.", "Sign in with your fingerprint or Face ID instead of typing your password. Add each phone or laptop you use. Your password still works.": "ادخل ببصمتك أو Face ID بدل ما تكتب الباسورد. ضيف كل موبايل أو لابتوب بتستخدمه. والباسورد هيفضل شغال.", "Added. Next time, sign in with your fingerprint or face.": "اتضاف. المرة الجاية ادخل ببصمتك أو وشك.", "Removed. That device signs in with the password again.": "اتشال. الجهاز ده هيدخل بالباسورد تاني.", "Cancelled. Nothing changed.": "اتلغى. ما اتغيرش حاجة.", "Fingerprint sign-in is turned off for Ovrto. An admin can turn it on.": "الدخول بالبصمة مقفول في Ovrto. الأدمن يقدر يشغّله.", "This fingerprint or face isn’t linked to an Ovrto account yet. Sign in with your password, then add it in Settings.": "البصمة أو الوش ده مش مربوط بحساب على Ovrto لسه. ادخل بالباسورد، وبعدين ضيفه من الإعدادات.", "This device is already added.": "الجهاز ده متضاف بالفعل.", "You’ve added the most devices allowed. Remove one first.": "ضفت أقصى عدد أجهزة. شيل واحد الأول.", "Confirm your email first, then try again.": "أكّد إيميلك الأول، وبعدين جرّب تاني.", "That didn’t work. Try again, or use your password.": "ما نفعش. جرّب تاني، أو ادخل بالباسورد.", "This browser can’t use fingerprint or Face ID sign-in. Try Chrome, Safari or Edge on your phone or laptop.": "المتصفح ده ما بيدعمش الدخول بالبصمة أو Face ID. جرّب Chrome أو Safari أو Edge على موبايلك أو اللابتوب.", "Couldn’t load fingerprint sign-in. Check your connection and try again.": "ما قدرناش نحمّل الدخول بالبصمة. اتأكد من النت وجرّب تاني.", "Passkey": "مفتاح دخول", "Sign in first.": "ادخل الأول.", "Removing…": "بنشيله…"});
 AR.patterns.unshift(["^Added (.+) · last used (.+)$", "اتضاف $1 · آخر استخدام $2"], ["^Added (\\d.+)$", "اتضاف $1"]);
 Object.assign(AR.exact, {"First time? Sign in with your password, then Ovrto offers to add your fingerprint or Face ID.": "أول مرة؟ ادخل بالباسورد، وبعدها Ovrto هيعرض عليك تضيف بصمتك أو Face ID.", "No fingerprint or Face ID is added on this device yet. Sign in with your password once, and Ovrto will offer to add it.": "لسه مفيش بصمة أو Face ID متضافة على الجهاز ده. ادخل بالباسورد مرة، وOvrto هيعرض عليك تضيفها.", "Sign in faster next time?": "تدخل أسرع المرة الجاية؟", "Use fingerprint or Face ID": "استخدم البصمة أو Face ID", "Add your fingerprint or Face ID on this device, and you won’t need to type your password here again. Your password still works.": "ضيف بصمتك أو Face ID على الجهاز ده، ومش هتحتاج تكتب الباسورد هنا تاني. والباسورد هيفضل شغال.", "Not now": "مش دلوقتي"});
+Object.assign(AR.exact, {"More pages": "صفحات أكتر", "Fewer pages": "صفحات أقل"});
 var LANG = (() => { try { return JSON.parse(localStorage.getItem('baton.lang') || '"en"') === 'ar' ? 'ar' : 'en'; } catch { return 'en'; } })();
 const isAr = () => LANG === 'ar';
 var I18N_SKIP = '.row .t,.tc:not(.waitrow) .tt>b,.card>.t,.inrow .t,.stuck-row .t,.rv-item .t,.md,.mdbox,.mbody,.ev .txt,.ttl,textarea,input,select,[contenteditable],code,pre,kbd,.notr,.wordmark,.wm-anim,.mark-anim,.plate,.cp-t b,.cp-in>h1,.mhead b,.cv-name b,.chip-task,.mention,.toast .notr,.cl-row .nm>div:first-child,.prow .nm>div:first-child';

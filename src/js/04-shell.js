@@ -766,7 +766,12 @@ function drawNotifs() {
   c.sh.append(body); body.scrollTop = st;
 }
 
-/* ── More (phone): everything that lives in the sidebar on a computer ── */
+/* ── More (phone): your pages up top; the rest folded under "More pages", like the side menu on a computer ── */
+function morePagesToggle() {
+  const open = store.get('moreOpen', false);
+  return h('button', { class: 'navi more-i', 'data-more-toggle': '1', 'aria-expanded': String(open), onclick: () => { store.set('moreOpen', !open); closeSheet(true); openMore(); } },
+    icon('menu'), h('span', { class: 't', text: open ? 'Fewer pages' : 'More pages' }), h('span', { class: 'mchev' + (open ? ' open' : '') }, icon('chev', 16)));
+}
 function openMore() {
   const m = me();
   openSheet({ title: 'More', kind: 'right', key: 'more', build: sh => {
@@ -777,25 +782,27 @@ function openMore() {
       morePins().length ? h('div', { class: 'more-g', 'data-dept-pins': '1' }, h('div', { class: 'more-h', text: 'Your pages' }), morePins().map(v => it(PAGE_ICON[v], PAGE_LABEL[v], () => go({ v }), v === 'approvals' && approvalsBadge() ? h('span', { class: 'badge', text: String(approvalsBadge()) }) : null))) : null,
       h('div', { class: 'more-g' },
         it('bell', 'Notifications', () => openNotifs(), n ? h('span', { class: 'badge', text: n > 99 ? '99+' : String(n) }) : null),
-        canSeeSomeMoney() && !pinned('company') && !pageHidden('company') ? it('company', canSeeMoney() ? 'Company' : 'Hardware', () => go({ v: 'company' })) : null,
-        dealsInMenu() && !pinned('deals') && !pageHidden('deals') ? it('deal', 'Deals', () => go({ v: 'deals' })) : null,
-        pinned('projects') || pageHidden('projects') ? null : it('folder', 'Projects', () => go({ v: 'projects' })),
-        pinned('approvals') ? null : it('check', 'Approvals', () => go({ v: 'approvals' }), approvalsBadge() ? h('span', { class: 'badge', text: String(approvalsBadge()) }) : null),
-        inDept(myMember(), 'hr', 'management') || isAdmin() ? it('invite', 'Start onboarding', () => openOnboarding()) : null,
-        ...['visits', 'tickets', 'devices', 'tests', 'incidents', 'stock'].filter(v => !pinned(v) && !pageHidden(v)).map(v => it(PAGE_ICON[v], PAGE_LABEL[v], () => go({ v }))),
-        pinned('vault') || pageHidden('vault') ? null : it('key', 'Passwords', () => go({ v: 'vault' })),
-        it('leave', 'Going on leave', () => openLeave()),
-        canInvite() ? it('invite', 'Add members', () => openInviteSheet()) : null,
-        isAdmin() && !pinned('insights') && !pageHidden('insights') ? it('chart', 'Insights', () => go({ v: 'insights' })) : null,
-        isAdmin() ? it('export', 'Weekly report', () => openWeeklyReport()) : null,
-        ownerAdmin ? it('mark', 'Ovrto owner', () => go({ v: 'owner' })) : null,
-        hasHiddenPages() ? it(showAllPages() ? 'eye' : 'menu', showAllPages() ? 'Only my department’s pages' : 'Show all pages', () => toggleAllPages()) : null,
-        it('upload', 'Import tasks', () => openImport()),
-        it('export', 'Export', () => openExport())),
+        !pinned('approvals') && approvalsBadge() ? it('check', 'Approvals', () => go({ v: 'approvals' }), h('span', { class: 'badge', text: String(approvalsBadge()) })) : null,
+        morePagesToggle()),
+      store.get('moreOpen', false) ? h('div', { class: 'more-g', 'data-more-pages': '1' },
+          canSeeSomeMoney() && !pinned('company') && !pageHidden('company') ? it('company', canSeeMoney() ? 'Company' : 'Hardware', () => go({ v: 'company' })) : null,
+          dealsInMenu() && !pinned('deals') && !pageHidden('deals') ? it('deal', 'Deals', () => go({ v: 'deals' })) : null,
+          pinned('projects') || pageHidden('projects') ? null : it('folder', 'Projects', () => go({ v: 'projects' })),
+          pinned('approvals') ? null : it('check', 'Approvals', () => go({ v: 'approvals' }), approvalsBadge() ? h('span', { class: 'badge', text: String(approvalsBadge()) }) : null),
+          inDept(myMember(), 'hr', 'management') || isAdmin() ? it('invite', 'Start onboarding', () => openOnboarding()) : null,
+          ...['visits', 'tickets', 'devices', 'tests', 'incidents', 'stock'].filter(v => !pinned(v) && !pageHidden(v)).map(v => it(PAGE_ICON[v], PAGE_LABEL[v], () => go({ v }))),
+          pinned('vault') || pageHidden('vault') ? null : it('key', 'Passwords', () => go({ v: 'vault' })),
+          it('leave', 'Going on leave', () => openLeave()),
+          canInvite() ? it('invite', 'Add members', () => openInviteSheet()) : null,
+          isAdmin() && !pinned('insights') && !pageHidden('insights') ? it('chart', 'Insights', () => go({ v: 'insights' })) : null,
+          isAdmin() ? it('export', 'Weekly report', () => openWeeklyReport()) : null,
+          ownerAdmin ? it('mark', 'Ovrto owner', () => go({ v: 'owner' })) : null,
+          hasHiddenPages() ? it(showAllPages() ? 'eye' : 'menu', showAllPages() ? 'Only my department’s pages' : 'Show all pages', () => toggleAllPages()) : null,
+          it('upload', 'Import tasks', () => openImport()),
+          it('export', 'Export', () => openExport())) : null,
       h('div', { class: 'more-g' },
-        isAdmin() ? it('gear', 'Workspace settings', () => openSettings('workspace')) : null,
         it('person', 'My settings', () => openSettings('me')),
-        it('bell', 'Notifications & sounds', () => openSettings('me', 'notify')),
+        isAdmin() ? it('gear', 'Workspace settings', () => openSettings('workspace')) : null,
         h('button', { class: 'navi more-i', onclick: e => wsMenu(e.currentTarget) }, icon('folder'), h('span', { class: 't', text: 'Workspace' }), h('span', { class: 'n', text: S.ws.name })),
         it('help', 'Help & tours', () => openHelp())),
       h('div', { class: 'more-g' }, it('out', 'Sign out', () => signOut()))));

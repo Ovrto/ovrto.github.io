@@ -1406,3 +1406,4 @@ input[type=date]::-webkit-date-and-time-value{text-align:start}
 .auth .btn.passkey{margin-top:8px;gap:8px;justify-content:center}
 .pklist{display:flex;flex-direction:column;gap:2px}
 .auth .pkhint{font-size:12px;text-align:center;margin:6px 0 0;color:var(--mute)}
+.more .mchev{margin-inline-start:auto;display:inline-flex;transition:transform .15s}.more .mchev.open{transform:rotate(180deg)}
