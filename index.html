@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KzMwe8jvp2JuIli/BEPmIUhLpDVrzvw0YlPAtu/SBYg=' 'sha256-XdVllEJUUlY2mpnvkJOutvZqFFdAOpa9N/wxN6Bu9/U=' 'sha256-UANwa/OCmtD7rXBQ7+eOPpZusLp5YT+PTV4z9+aO9Uw=' https://cdn.jsdelivr.net https://8x8.vc; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; media-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; connect-src 'self' https://epictdzctjgbsctobejh.supabase.co wss://epictdzctjgbsctobejh.supabase.co https://cdn.jsdelivr.net https://api.languagetool.org; frame-src https://8x8.vc https://*.8x8.vc; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KzMwe8jvp2JuIli/BEPmIUhLpDVrzvw0YlPAtu/SBYg=' 'sha256-XdVllEJUUlY2mpnvkJOutvZqFFdAOpa9N/wxN6Bu9/U=' 'sha256-DOS5irjrCJI5qk4hVqHZrGSDLyo8KXi7mDubgcQjdTU=' https://cdn.jsdelivr.net https://8x8.vc; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; media-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; connect-src 'self' https://epictdzctjgbsctobejh.supabase.co wss://epictdzctjgbsctobejh.supabase.co https://cdn.jsdelivr.net https://api.languagetool.org; frame-src https://8x8.vc https://*.8x8.vc; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="ovrto-build" content="062d592f9d18">
+<meta name="ovrto-build" content="84968c8cd067">
 <title>Ovrto</title>
 <meta name="description" content="Over to you. Every task shows whose turn it is.">
 <meta name="theme-color" content="#0D0D0F">
@@ -1431,6 +1431,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:start}
 .pklist{display:flex;flex-direction:column;gap:2px}
 .auth .pkhint{font-size:12px;text-align:center;margin:6px 0 0;color:var(--mute)}
 .more .mchev{margin-inline-start:auto;display:inline-flex;transition:transform .15s}.more .mchev.open{transform:rotate(180deg)}
+.side .side-gh{font-size:11px;font-weight:600;color:var(--mute);padding:10px 12px 2px;letter-spacing:.02em}
 </style>
 </head>
 <body>
@@ -2556,12 +2557,31 @@ function sideMain(pairs) {
   const out = sideOrder(top);
   if (!rest.length && !hasHiddenPages()) return out;
   const open = store.get('sideMore', false);
-  const restEls = sideOrder(rest);
+  const restEls = sideGroups(rest);
   const busy = restEls.some(el => el && el.querySelector && el.querySelector('.badge'));
   out.push(h('button', { class: 'navi sidemore-t', 'data-nav': 'more', 'aria-expanded': String(open), onclick: () => { store.set('sideMore', !open); render(); } },
     icon('menu'), h('span', { class: 't', text: open ? 'Less' : 'More' }), busy && !open ? h('span', { class: 'dot', 'aria-label': 'Something new inside' }) : h('span', { class: 'n', text: open ? '' : String(rest.length) })));
   if (open) out.push(h('div', { class: 'sidemore' }, ...restEls,
+    hasHiddenPages() && !restEls.some(el => el?.classList?.contains('side-gh') && el.textContent === 'Tools') ? h('div', { class: 'side-gh', text: 'Tools' }) : null,
     hasHiddenPages() ? h('button', { class: 'navi allpages', 'data-nav': 'allpages', onclick: () => toggleAllPages() }, icon(showAllPages() ? 'eye' : 'menu'), h('span', { class: 't', text: showAllPages() ? 'Only my department’s pages' : 'Show all pages' })) : null));
+  return out;
+}
+/* related pages sit together under a small heading */
+const PAGE_GROUPS = [
+  ['Work', ['work', 'all', 'bugs', 'sprint', 'review', 'projects', 'tests', 'incidents']],
+  ['Clients and sales', ['clients', 'deals', 'tickets', 'visits', 'devices']],
+  ['Team', ['approvals', 'leave', 'chat', 'myturn', 'home']],
+  ['Things and money', ['stock', 'company']],
+  ['Reports', ['insights', 'report', 'owner']],
+  ['Tools', ['vault']],
+];
+function sideGroups(pairs) {
+  const out = []; const used = new Set();
+  for (const [title, keys] of PAGE_GROUPS) {
+    const g = pairs.filter(([k]) => keys.includes(k)); if (!g.length) continue;
+    g.forEach(x => used.add(x)); const els = sideOrder(g).filter(Boolean); if (els.length) out.push(h('div', { class: 'side-gh', text: title }), ...els);
+  }
+  const left = pairs.filter(x => !used.has(x)); const lefts = sideOrder(left).filter(Boolean); if (lefts.length) out.push(h('div', { class: 'side-gh', text: 'Other' }), ...lefts);
   return out;
 }
 /* Projects in the side menu: only the ones with your open work (up to 6); the rest are one tap away */
@@ -3231,6 +3251,7 @@ function drawNotifs() {
 }
 
 /* ── More (phone): your pages up top; the rest folded under "More pages", like the side menu on a computer ── */
+function moreGroup(title, items) { const x = items.filter(Boolean); return x.length ? [h('div', { class: 'more-g', 'data-more-pages': '1' }, h('div', { class: 'more-h', text: title }), ...x)] : []; }
 function morePagesToggle() {
   const open = store.get('moreOpen', false);
   return h('button', { class: 'navi more-i', 'data-more-toggle': '1', 'aria-expanded': String(open), onclick: () => { store.set('moreOpen', !open); closeSheet(true); openMore(); } },
@@ -3248,22 +3269,29 @@ function openMore() {
         it('bell', 'Notifications', () => openNotifs(), n ? h('span', { class: 'badge', text: n > 99 ? '99+' : String(n) }) : null),
         !pinned('approvals') && approvalsBadge() ? it('check', 'Approvals', () => go({ v: 'approvals' }), h('span', { class: 'badge', text: String(approvalsBadge()) })) : null,
         morePagesToggle()),
-      store.get('moreOpen', false) ? h('div', { class: 'more-g', 'data-more-pages': '1' },
-          canSeeSomeMoney() && !pinned('company') && !pageHidden('company') ? it('company', canSeeMoney() ? 'Company' : 'Hardware', () => go({ v: 'company' })) : null,
-          dealsInMenu() && !pinned('deals') && !pageHidden('deals') ? it('deal', 'Deals', () => go({ v: 'deals' })) : null,
+      ...(store.get('moreOpen', false) ? [...moreGroup('Work', [
           pinned('projects') || pageHidden('projects') ? null : it('folder', 'Projects', () => go({ v: 'projects' })),
+          ...['tests', 'incidents'].filter(v => !pinned(v) && !pageHidden(v)).map(v => it(PAGE_ICON[v], PAGE_LABEL[v], () => go({ v })))]),
+        ...moreGroup('Clients and sales', [
+          dealsInMenu() && !pinned('deals') && !pageHidden('deals') ? it('deal', 'Deals', () => go({ v: 'deals' })) : null,
+          ...['tickets', 'visits', 'devices'].filter(v => !pinned(v) && !pageHidden(v)).map(v => it(PAGE_ICON[v], PAGE_LABEL[v], () => go({ v })))]),
+        ...moreGroup('Team', [
           pinned('approvals') ? null : it('check', 'Approvals', () => go({ v: 'approvals' }), approvalsBadge() ? h('span', { class: 'badge', text: String(approvalsBadge()) }) : null),
-          inDept(myMember(), 'hr', 'management') || isAdmin() ? it('invite', 'Start onboarding', () => openOnboarding()) : null,
-          ...['visits', 'tickets', 'devices', 'tests', 'incidents', 'stock'].filter(v => !pinned(v) && !pageHidden(v)).map(v => it(PAGE_ICON[v], PAGE_LABEL[v], () => go({ v }))),
-          pinned('vault') || pageHidden('vault') ? null : it('key', 'Passwords', () => go({ v: 'vault' })),
           it('leave', 'Going on leave', () => openLeave()),
           canInvite() ? it('invite', 'Add members', () => openInviteSheet()) : null,
+          inDept(myMember(), 'hr', 'management') || isAdmin() ? it('invite', 'Start onboarding', () => openOnboarding()) : null]),
+        ...moreGroup('Things and money', [
+          !pinned('stock') && !pageHidden('stock') ? it(PAGE_ICON.stock, PAGE_LABEL.stock, () => go({ v: 'stock' })) : null,
+          canSeeSomeMoney() && !pinned('company') && !pageHidden('company') ? it('company', canSeeMoney() ? 'Company' : 'Hardware', () => go({ v: 'company' })) : null]),
+        ...moreGroup('Reports', [
           isAdmin() && !pinned('insights') && !pageHidden('insights') ? it('chart', 'Insights', () => go({ v: 'insights' })) : null,
           isAdmin() ? it('export', 'Weekly report', () => openWeeklyReport()) : null,
-          ownerAdmin ? it('mark', 'Ovrto owner', () => go({ v: 'owner' })) : null,
-          hasHiddenPages() ? it(showAllPages() ? 'eye' : 'menu', showAllPages() ? 'Only my department’s pages' : 'Show all pages', () => toggleAllPages()) : null,
+          ownerAdmin ? it('mark', 'Ovrto owner', () => go({ v: 'owner' })) : null]),
+        ...moreGroup('Tools', [
+          pinned('vault') || pageHidden('vault') ? null : it('key', 'Passwords', () => go({ v: 'vault' })),
           it('upload', 'Import tasks', () => openImport()),
-          it('export', 'Export', () => openExport())) : null,
+          it('export', 'Export', () => openExport()),
+          hasHiddenPages() ? it(showAllPages() ? 'eye' : 'menu', showAllPages() ? 'Only my department’s pages' : 'Show all pages', () => toggleAllPages()) : null])] : []),
       h('div', { class: 'more-g' },
         it('person', 'My settings', () => openSettings('me')),
         isAdmin() ? it('gear', 'Workspace settings', () => openSettings('workspace')) : null,
@@ -4713,7 +4741,7 @@ addEventListener('online', () => { if (S.ws) { flushOutbox(); setupRealtime(); c
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkUpdate(); if (S.ws) { flushOutbox(); setupRealtime(); catchUp(); } } });
 
 /* a new version was uploaded: phones (and apps saved to the home screen) pick it up by themselves */
-const BUILD = '062d592f9d18';
+const BUILD = '84968c8cd067';
 let updLast = 0, updShown = false;
 async function checkUpdate(force) {
   if (!force && Date.now() - updLast < 60000) return; updLast = Date.now();
@@ -10579,6 +10607,7 @@ Object.assign(AR.exact, {"Fingerprint & Face ID": "البصمة و Face ID", "Si
 AR.patterns.unshift(["^Added (.+) · last used (.+)$", "اتضاف $1 · آخر استخدام $2"], ["^Added (\\d.+)$", "اتضاف $1"]);
 Object.assign(AR.exact, {"First time? Sign in with your password, then Ovrto offers to add your fingerprint or Face ID.": "أول مرة؟ ادخل بالباسورد، وبعدها Ovrto هيعرض عليك تضيف بصمتك أو Face ID.", "No fingerprint or Face ID is added on this device yet. Sign in with your password once, and Ovrto will offer to add it.": "لسه مفيش بصمة أو Face ID متضافة على الجهاز ده. ادخل بالباسورد مرة، وOvrto هيعرض عليك تضيفها.", "Sign in faster next time?": "تدخل أسرع المرة الجاية؟", "Use fingerprint or Face ID": "استخدم البصمة أو Face ID", "Add your fingerprint or Face ID on this device, and you won’t need to type your password here again. Your password still works.": "ضيف بصمتك أو Face ID على الجهاز ده، ومش هتحتاج تكتب الباسورد هنا تاني. والباسورد هيفضل شغال.", "Not now": "مش دلوقتي"});
 Object.assign(AR.exact, {"More pages": "صفحات أكتر", "Fewer pages": "صفحات أقل"});
+Object.assign(AR.exact, {"Clients and sales": "العملاء والمبيعات", "Things and money": "المخزون والفلوس", "Reports": "التقارير", "Tools": "أدوات"});
 var LANG = (() => { try { return JSON.parse(localStorage.getItem('baton.lang') || '"en"') === 'ar' ? 'ar' : 'en'; } catch { return 'en'; } })();
 const isAr = () => LANG === 'ar';
 var I18N_SKIP = '.row .t,.tc:not(.waitrow) .tt>b,.card>.t,.inrow .t,.stuck-row .t,.rv-item .t,.md,.mdbox,.mbody,.ev .txt,.ttl,textarea,input,select,[contenteditable],code,pre,kbd,.notr,.wordmark,.wm-anim,.mark-anim,.plate,.cp-t b,.cp-in>h1,.mhead b,.cv-name b,.chip-task,.mention,.toast .notr,.cl-row .nm>div:first-child,.prow .nm>div:first-child';

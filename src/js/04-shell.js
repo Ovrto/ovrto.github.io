@@ -92,12 +92,31 @@ function sideMain(pairs) {
   const out = sideOrder(top);
   if (!rest.length && !hasHiddenPages()) return out;
   const open = store.get('sideMore', false);
-  const restEls = sideOrder(rest);
+  const restEls = sideGroups(rest);
   const busy = restEls.some(el => el && el.querySelector && el.querySelector('.badge'));
   out.push(h('button', { class: 'navi sidemore-t', 'data-nav': 'more', 'aria-expanded': String(open), onclick: () => { store.set('sideMore', !open); render(); } },
     icon('menu'), h('span', { class: 't', text: open ? 'Less' : 'More' }), busy && !open ? h('span', { class: 'dot', 'aria-label': 'Something new inside' }) : h('span', { class: 'n', text: open ? '' : String(rest.length) })));
   if (open) out.push(h('div', { class: 'sidemore' }, ...restEls,
+    hasHiddenPages() && !restEls.some(el => el?.classList?.contains('side-gh') && el.textContent === 'Tools') ? h('div', { class: 'side-gh', text: 'Tools' }) : null,
     hasHiddenPages() ? h('button', { class: 'navi allpages', 'data-nav': 'allpages', onclick: () => toggleAllPages() }, icon(showAllPages() ? 'eye' : 'menu'), h('span', { class: 't', text: showAllPages() ? 'Only my department’s pages' : 'Show all pages' })) : null));
+  return out;
+}
+/* related pages sit together under a small heading */
+const PAGE_GROUPS = [
+  ['Work', ['work', 'all', 'bugs', 'sprint', 'review', 'projects', 'tests', 'incidents']],
+  ['Clients and sales', ['clients', 'deals', 'tickets', 'visits', 'devices']],
+  ['Team', ['approvals', 'leave', 'chat', 'myturn', 'home']],
+  ['Things and money', ['stock', 'company']],
+  ['Reports', ['insights', 'report', 'owner']],
+  ['Tools', ['vault']],
+];
+function sideGroups(pairs) {
+  const out = []; const used = new Set();
+  for (const [title, keys] of PAGE_GROUPS) {
+    const g = pairs.filter(([k]) => keys.includes(k)); if (!g.length) continue;
+    g.forEach(x => used.add(x)); const els = sideOrder(g).filter(Boolean); if (els.length) out.push(h('div', { class: 'side-gh', text: title }), ...els);
+  }
+  const left = pairs.filter(x => !used.has(x)); const lefts = sideOrder(left).filter(Boolean); if (lefts.length) out.push(h('div', { class: 'side-gh', text: 'Other' }), ...lefts);
   return out;
 }
 /* Projects in the side menu: only the ones with your open work (up to 6); the rest are one tap away */
@@ -767,6 +786,7 @@ function drawNotifs() {
 }
 
 /* ── More (phone): your pages up top; the rest folded under "More pages", like the side menu on a computer ── */
+function moreGroup(title, items) { const x = items.filter(Boolean); return x.length ? [h('div', { class: 'more-g', 'data-more-pages': '1' }, h('div', { class: 'more-h', text: title }), ...x)] : []; }
 function morePagesToggle() {
   const open = store.get('moreOpen', false);
   return h('button', { class: 'navi more-i', 'data-more-toggle': '1', 'aria-expanded': String(open), onclick: () => { store.set('moreOpen', !open); closeSheet(true); openMore(); } },
@@ -784,22 +804,29 @@ function openMore() {
         it('bell', 'Notifications', () => openNotifs(), n ? h('span', { class: 'badge', text: n > 99 ? '99+' : String(n) }) : null),
         !pinned('approvals') && approvalsBadge() ? it('check', 'Approvals', () => go({ v: 'approvals' }), h('span', { class: 'badge', text: String(approvalsBadge()) })) : null,
         morePagesToggle()),
-      store.get('moreOpen', false) ? h('div', { class: 'more-g', 'data-more-pages': '1' },
-          canSeeSomeMoney() && !pinned('company') && !pageHidden('company') ? it('company', canSeeMoney() ? 'Company' : 'Hardware', () => go({ v: 'company' })) : null,
-          dealsInMenu() && !pinned('deals') && !pageHidden('deals') ? it('deal', 'Deals', () => go({ v: 'deals' })) : null,
+      ...(store.get('moreOpen', false) ? [...moreGroup('Work', [
           pinned('projects') || pageHidden('projects') ? null : it('folder', 'Projects', () => go({ v: 'projects' })),
+          ...['tests', 'incidents'].filter(v => !pinned(v) && !pageHidden(v)).map(v => it(PAGE_ICON[v], PAGE_LABEL[v], () => go({ v })))]),
+        ...moreGroup('Clients and sales', [
+          dealsInMenu() && !pinned('deals') && !pageHidden('deals') ? it('deal', 'Deals', () => go({ v: 'deals' })) : null,
+          ...['tickets', 'visits', 'devices'].filter(v => !pinned(v) && !pageHidden(v)).map(v => it(PAGE_ICON[v], PAGE_LABEL[v], () => go({ v })))]),
+        ...moreGroup('Team', [
           pinned('approvals') ? null : it('check', 'Approvals', () => go({ v: 'approvals' }), approvalsBadge() ? h('span', { class: 'badge', text: String(approvalsBadge()) }) : null),
-          inDept(myMember(), 'hr', 'management') || isAdmin() ? it('invite', 'Start onboarding', () => openOnboarding()) : null,
-          ...['visits', 'tickets', 'devices', 'tests', 'incidents', 'stock'].filter(v => !pinned(v) && !pageHidden(v)).map(v => it(PAGE_ICON[v], PAGE_LABEL[v], () => go({ v }))),
-          pinned('vault') || pageHidden('vault') ? null : it('key', 'Passwords', () => go({ v: 'vault' })),
           it('leave', 'Going on leave', () => openLeave()),
           canInvite() ? it('invite', 'Add members', () => openInviteSheet()) : null,
+          inDept(myMember(), 'hr', 'management') || isAdmin() ? it('invite', 'Start onboarding', () => openOnboarding()) : null]),
+        ...moreGroup('Things and money', [
+          !pinned('stock') && !pageHidden('stock') ? it(PAGE_ICON.stock, PAGE_LABEL.stock, () => go({ v: 'stock' })) : null,
+          canSeeSomeMoney() && !pinned('company') && !pageHidden('company') ? it('company', canSeeMoney() ? 'Company' : 'Hardware', () => go({ v: 'company' })) : null]),
+        ...moreGroup('Reports', [
           isAdmin() && !pinned('insights') && !pageHidden('insights') ? it('chart', 'Insights', () => go({ v: 'insights' })) : null,
           isAdmin() ? it('export', 'Weekly report', () => openWeeklyReport()) : null,
-          ownerAdmin ? it('mark', 'Ovrto owner', () => go({ v: 'owner' })) : null,
-          hasHiddenPages() ? it(showAllPages() ? 'eye' : 'menu', showAllPages() ? 'Only my department’s pages' : 'Show all pages', () => toggleAllPages()) : null,
+          ownerAdmin ? it('mark', 'Ovrto owner', () => go({ v: 'owner' })) : null]),
+        ...moreGroup('Tools', [
+          pinned('vault') || pageHidden('vault') ? null : it('key', 'Passwords', () => go({ v: 'vault' })),
           it('upload', 'Import tasks', () => openImport()),
-          it('export', 'Export', () => openExport())) : null,
+          it('export', 'Export', () => openExport()),
+          hasHiddenPages() ? it(showAllPages() ? 'eye' : 'menu', showAllPages() ? 'Only my department’s pages' : 'Show all pages', () => toggleAllPages()) : null])] : []),
       h('div', { class: 'more-g' },
         it('person', 'My settings', () => openSettings('me')),
         isAdmin() ? it('gear', 'Workspace settings', () => openSettings('workspace')) : null,
