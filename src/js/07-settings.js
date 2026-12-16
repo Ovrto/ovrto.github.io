@@ -110,7 +110,9 @@ const inviteExpired = i => Date.now() - new Date(i.created_at) > 7 * 864e5;
 async function resendInvite(i, redraw) {
   const row = Object.assign({}, i, { created_at: nowIso() }); delete row.id;
   const r = await write({ t: 'invites', op: 'upsert', row }); if (r.error) return toast(errText(r.error));
-  Object.assign(i, row); redraw && redraw(); shareInvite(i); toast(`Invite renewed for 7 more days`);
+  // the list may have been reloaded since this row was drawn (background check every 15 s): update the copy on screen now, not just the old one
+  Object.assign(i, row); for (const x of S.invites) if (x.email === i.email && x.workspace_id === i.workspace_id) Object.assign(x, row);
+  redraw && redraw(); shareInvite(i); toast(`Invite renewed for 7 more days`);
 }
 function canInvite() { return isAdmin() || !!S.members.find(m => m.user_id === uid())?.can_invite; }
 function invitePanel(redraw) {

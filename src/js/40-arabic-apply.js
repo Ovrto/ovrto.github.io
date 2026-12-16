@@ -61,7 +61,7 @@ var I18N = (() => {
   function doText(n) {
     const p = n.parentElement; if (!p) return;
     if (p.tagName === 'OPTION') { if (isAr()) { const t = exact.get(n.data.trim()); if (t && t !== n.data) n.data = t; } return; } // menu choices: exact interface words only, never names people typed
-    if (skip(p)) return;
+    if (skip(p) && !p.classList.contains('invstate')) return; // invite chips sit inside a name row but are interface words
     const v = n.data; if (made.has(v)) return;
     const t = tr(v); if (t !== v) n.data = t;
   }
