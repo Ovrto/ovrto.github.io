@@ -29,6 +29,8 @@ async function boot() {
       S.ws = null; authScreen('in'); return;
     }
     if (signedInTooLong()) { booting = false; await signOut(); return; } // they asked not to stay signed in
+    { const back = store.get('oauthReturn'); store.del('oauthReturn'); // they came from "Connect Ovrto to Claude": go back to the approval page now they're signed in
+      if (back && new URL(back, location.href).origin === location.origin && /\/consent\.html$/.test(new URL(back, location.href).pathname)) { location.replace(back); return; } }
     if (recovering) return recoveryScreen();
     S.loaded = false; $('#app').innerHTML = bootLoader();
     try { await sb.rpc('accept_invites'); } catch {} // invited to another workspace with an account you already have

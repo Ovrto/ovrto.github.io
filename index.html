@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KzMwe8jvp2JuIli/BEPmIUhLpDVrzvw0YlPAtu/SBYg=' 'sha256-XdVllEJUUlY2mpnvkJOutvZqFFdAOpa9N/wxN6Bu9/U=' 'sha256-ALlywJfPcgv5gVHMYUx+SWLBodxugCjpf4OT2WHPBFQ=' https://cdn.jsdelivr.net https://8x8.vc; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; media-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; connect-src 'self' https://epictdzctjgbsctobejh.supabase.co wss://epictdzctjgbsctobejh.supabase.co https://cdn.jsdelivr.net https://api.languagetool.org; frame-src https://8x8.vc https://*.8x8.vc; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KzMwe8jvp2JuIli/BEPmIUhLpDVrzvw0YlPAtu/SBYg=' 'sha256-XdVllEJUUlY2mpnvkJOutvZqFFdAOpa9N/wxN6Bu9/U=' 'sha256-kmwJAGG+JeIBW+iGOnRL1gk0UnQV8LFXE/R5iIftOks=' https://cdn.jsdelivr.net https://8x8.vc; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; media-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; connect-src 'self' https://epictdzctjgbsctobejh.supabase.co wss://epictdzctjgbsctobejh.supabase.co https://cdn.jsdelivr.net https://api.languagetool.org; frame-src https://8x8.vc https://*.8x8.vc; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="ovrto-build" content="0cca7acc1733">
+<meta name="ovrto-build" content="992b7fa50674">
 <title>Ovrto</title>
 <meta name="description" content="Over to you. Every task shows whose turn it is.">
 <meta name="theme-color" content="#0D0D0F">
@@ -1439,6 +1439,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:start}
 .clash{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;display:flex;flex-direction:column;gap:8px}
 .clash-v>div{overflow-wrap:anywhere;white-space:pre-wrap;max-height:160px;overflow:auto}
 .clash-b{display:flex;gap:8px;justify-content:flex-end}
+
+.claudepanel .claudesteps{margin:8px 0 12px;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}.claudepanel code{font-size:12.5px;word-break:break-all;background:var(--surface2,rgba(0,0,0,.05));padding:2px 6px;border-radius:6px;direction:ltr;unicode-bidi:isolate}
 </style>
 </head>
 <body>
@@ -3957,6 +3959,17 @@ function drawSettings(full) {
   if (c.focus) { const f = $(`[data-sec="${c.focus}"]`, body); if (f) setTimeout(() => f.scrollIntoView({ block: 'start' }), 30); c.focus = null; }
   if (keepF) { const el = $$(keepF.sel, sh)[Math.max(0, keepF.idx)]; if (el) { el.value = keepF.value; el.focus(); try { el.setSelectionRange(keepF.s, keepF.e); } catch {} } }
 }
+/* Ovrto as a connector in Claude: people working in Claude add their tasks, update them and comment without leaving it */
+const MCP_URL = CFG.url + '/functions/v1/mcp';
+function claudePanel() {
+  return h('div', { class: 'pbody claudepanel' },
+    h('p', { class: 'note', text: 'Working in Claude? Connect Ovrto once, then ask Claude to put your work here: “add this as a task for Karim”, “what’s on my turn?”, “move ACME-12 to review”. Claude works as you and sees only what you can see.' }),
+    h('ol', { class: 'claudesteps' },
+      h('li', { text: 'In Claude, open Customize → Connectors → Add custom connector. On a company (Team) plan, the Claude owner adds it once for everyone.' }),
+      h('li', {}, 'Paste this address: ', h('code', { class: 'notr', 'data-mcp-url': '1', text: MCP_URL })),
+      h('li', { text: 'Sign in to Ovrto when asked, and tap Allow.' })),
+    h('button', { class: 'btn', 'data-copy-mcp': '1', onclick: () => copyText(MCP_URL, 'Address copied. Paste it in Claude') }, icon('copy', 14), 'Copy the address'));
+}
 function panel(title, sec, ...kids) { return h('section', { class: 'panel', 'data-sec': sec || null }, h('header', {}, h('h3', { text: title }), ...kids.filter(k => k && k.__head)), ...kids.filter(k => !(k && k.__head))); }
 function headBtn(el) { el.__head = true; return el; }
 function usedBy(n) { return h('span', { class: 'used', text: `Used by ${n} task${n === 1 ? '' : 's'}` }); }
@@ -4371,6 +4384,7 @@ function setMe(body) {
   body.append(panel('Language', 'lang', langPanel()));
   const np = h('input', { type: 'password', id: 'newPw', minlength: '6', placeholder: 'New password', autocomplete: 'new-password', 'aria-label': 'New password' });
   body.append(panel('Fingerprint & Face ID', 'passkeys', passkeysPanel()));
+  body.append(panel('Use Ovrto from Claude', 'claude', claudePanel()));
   body.append(panel('Account', 'account', h('div', { class: 'pbody' },
     h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } }, pwEye(np), h('button', { class: 'btn', onclick: async e => { if (np.value.length < 6) return toast('Use at least 6 characters'); const done = busy(e.currentTarget, 'Saving…'); const { error } = await sb.auth.updateUser({ password: np.value }); done(); if (error) toast(errText(error)); else { np.value = ''; toast('Password changed'); } } }, 'Change password')),
     h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } }, isAdmin() ? h('button', { class: 'btn', onclick: () => openCreateWs() }, icon('plus', 14), 'Create a workspace') : null, h('button', { class: 'btn danger', onclick: () => signOut() }, 'Sign out')))));
@@ -4830,7 +4844,7 @@ addEventListener('online', () => { if (S.ws) { flushOutbox(); setupRealtime(); c
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkUpdate(); if (S.ws) { flushOutbox(); setupRealtime(); catchUp(); } } });
 
 /* a new version was uploaded: phones (and apps saved to the home screen) pick it up by themselves */
-const BUILD = '0cca7acc1733';
+const BUILD = '992b7fa50674';
 let updLast = 0, updShown = false;
 async function checkUpdate(force) {
   if (!force && Date.now() - updLast < 60000) return; updLast = Date.now();
@@ -5141,6 +5155,8 @@ async function boot() {
       S.ws = null; authScreen('in'); return;
     }
     if (signedInTooLong()) { booting = false; await signOut(); return; } // they asked not to stay signed in
+    { const back = store.get('oauthReturn'); store.del('oauthReturn'); // they came from "Connect Ovrto to Claude": go back to the approval page now they're signed in
+      if (back && new URL(back, location.href).origin === location.origin && /\/consent\.html$/.test(new URL(back, location.href).pathname)) { location.replace(back); return; } }
     if (recovering) return recoveryScreen();
     S.loaded = false; $('#app').innerHTML = bootLoader();
     try { await sb.rpc('accept_invites'); } catch {} // invited to another workspace with an account you already have
@@ -10766,6 +10782,8 @@ Object.assign(AR.exact, {"Clients and sales": "العملاء والمبيعات
 Object.assign(AR.exact, {"Suggestions for you": "اقتراحات ليك", "Looking at your tasks…": "بيبص على تاسكاتك…", "Refresh": "تحديث", "Answer an objection": "الرد على اعتراض", "What they really worry about, questions to ask, a reply": "قلق العميل الحقيقي، أسئلة تسألها، ورد", "Paste what the client said, e.g. “too expensive” or “we already use another system”": "الصق اللي العميل قاله، مثلًا «غالي» أو «عندنا سيستم تاني»", "Review my deals": "راجع صفقاتي", "Which deals to push this week and the exact next step": "أنهي صفقات تزقها الأسبوع ده والخطوة الجاية بالظبط", "Answer requirements": "الرد على المتطلبات", "Compliant, partly or not now, with a short answer each": "متوافق، جزئيًا، أو مش دلوقتي، مع رد قصير لكل واحد", "Paste the client’s requirements or RFP questions": "الصق متطلبات العميل أو أسئلة الـ RFP", "Timeline, root cause and actions with owners": "اللي حصل بالترتيب، السبب الحقيقي، والإجراءات ومسؤول كل واحد", "What happened, when, and how it was fixed": "إيه اللي حصل، إمتى، واتصلح إزاي", "Review a design": "مراجعة تصميم", "Problems by impact on the user, with fixes": "المشاكل حسب تأثيرها على المستخدم، مع الحل", "Describe the screen or flow, or paste the design notes": "اوصف الشاشة أو الـ flow، أو الصق ملاحظات التصميم", "Usability test plan": "خطة اختبار سهولة الاستخدام", "Who, tasks to try, what to watch": "مين، يجربوا إيه، وتراقب إيه", "What do you want to test?": "عايز تختبر إيه؟", "Define a metric": "تعريف مقياس", "Exact formula, what counts, period": "المعادلة بالظبط، إيه اللي يتحسب، والفترة", "e.g. Active users, on-time delivery, churn": "مثلًا المستخدمين النشطين، التسليم في الميعاد، العملاء اللي مشيوا", "User stories": "User stories", "With acceptance criteria, by value": "مع معايير القبول، بالترتيب حسب القيمة", "What to build first": "نبني إيه الأول", "Scored with RICE and ranked": "متقيّمة بـ RICE ومترتبة", "Paste the ideas or requests, one per line": "الصق الأفكار أو الطلبات، واحدة في كل سطر", "Project status report": "تقرير حالة المشروع", "On track or not, next steps, risks, decisions": "ماشي في الميعاد ولا لأ، الخطوات الجاية، المخاطر، والقرارات", "Project risks": "مخاطر المشروع", "Likelihood, impact, what we do, owner": "احتمالها، تأثيرها، هنعمل إيه، والمسؤول", "Decision memo": "مذكرة قرار", "Options, cost and risk, a recommendation": "الاختيارات، التكلفة والمخاطرة، وتوصية", "What needs deciding, and what you know": "إيه اللي محتاج قرار، وإيه اللي تعرفه", "Month-end close": "قفل الشهر", "The close checklist, in order": "خطوات قفل الشهر بالترتيب", "Compare suppliers": "مقارنة الموردين", "Price, lead time, terms, and which to pick": "السعر، مدة التوريد، الشروط، وتختار مين", "Paste the quotes or notes for each supplier": "الصق عروض الأسعار أو ملاحظات كل مورد", "Write a procedure": "كتابة إجراء", "Who does each step and what done looks like": "مين بيعمل كل خطوة وإمتى تبقى خلصت", "Which process? e.g. receiving goods at the warehouse": "أنهي إجراء؟ مثلًا استلام البضاعة في المخزن", "Help article": "مقال مساعدة", "From a solved problem, in the customer’s words": "من مشكلة اتحلت، بكلام العميل", "What was the problem and how was it fixed?": "كانت إيه المشكلة واتحلت إزاي؟", "Account health check": "فحص حالة العميل", "Good, watch or at risk, and the next 30 days": "كويس، محتاج متابعة، ولا في خطر، وخطة الـ 30 يوم الجايين", "Client name and what you know: usage, issues, mood, renewal date": "اسم العميل واللي تعرفه: استخدامه، مشاكله، رضاه، وميعاد التجديد", "Campaign plan": "خطة حملة", "Audience, message, channels, dates, measures": "الجمهور، الرسالة، القنوات، المواعيد، وإزاي نقيس", "What is the goal? e.g. 30 demo requests in March": "إيه الهدف؟ مثلًا 30 طلب ديمو في مارس", "Interview plan": "خطة مقابلة", "Questions per skill and a scorecard": "أسئلة لكل مهارة وجدول تقييم", "Which role?": "أنهي وظيفة؟", "Performance review": "تقييم أداء", "Balanced, with examples and goals": "متوازن، بأمثلة وأهداف", "Your notes about the person’s work this period": "ملاحظاتك عن شغل الشخص في الفترة دي", "Policy or announcement": "سياسة أو إعلان", "In plain language": "بكلام بسيط", "e.g. Work from home policy, Ramadan hours": "مثلًا سياسة الشغل من البيت، مواعيد رمضان"});
 Object.assign(AR.exact, {"Owner": "صاحب الشركة", "Changed while you were offline": "اتغيّر وإنت أوفلاين", "A teammate changed the same thing. Ovrto kept their version. Pick yours if it is the right one.": "حد من الفريق غيّر نفس الحاجة. Ovrto سابت نسخته. اختار نسختك لو هي الصح.", "Theirs": "نسختهم", "Yours": "نسختك", "Keep theirs": "سيب نسختهم", "Use mine": "استخدم نسختي", "This project has a contract or payments. Ask the company owner to delete it.": "المشروع ده عليه عقد أو دفعات. اطلب من صاحب الشركة يمسحه.", "A bug is closed by its reviewer. Send it to review.": "الـ bug بيقفله اللي بيراجعه. ابعته للمراجعة.", "You can’t review a bug you fixed. Pick someone else.": "ماينفعش تراجع bug إنت اللي صلّحته. اختار حد تاني.", "The owner can’t be removed or changed by another admin.": "ماينفعش أدمن تاني يشيل صاحب الشركة أو يغيّر دوره.", "This purchase is already in stock": "الطلب ده اتضاف للمخزون قبل كده", "A decided request can’t be changed": "ماينفعش تغيير طلب اتقرر فيه", "A decided request can’t be reopened. Send a new one.": "ماينفعش فتح طلب اتقرر فيه. ابعت طلب جديد."});
 Object.assign(AR.exact, {"My work": "شغلي", "Ask to buy": "اطلب شراء", "Last day": "آخر يوم", "Reason": "السبب", "Pick who covers you": "اختار مين هيغطي مكانك", "Optional, e.g. Family trip": "اختياري، مثلًا سفر عائلي", "e.g. 4 office chairs": "مثلًا 4 كراسي مكتب", "Anything your manager should know": "أي حاجة مديرك محتاج يعرفها", "Check the dates: the last day comes after the first": "راجع التواريخ: آخر يوم لازم يكون بعد أول يوم", "Need to buy something? Ask for approval": "محتاج تشتري حاجة؟ اطلب موافقة", "Send a message": "ابعت رسالة"});
+
+Object.assign(AR.exact, {"Use Ovrto from Claude": "استخدم Ovrto من Claude", "Working in Claude? Connect Ovrto once, then ask Claude to put your work here: “add this as a task for Karim”, “what’s on my turn?”, “move ACME-12 to review”. Claude works as you and sees only what you can see.": "شغال على Claude؟ وصّل Ovrto مرة واحدة، وبعدها قول لـ Claude يحط شغلك هنا: «ضيف ده تاسك لكريم»، «إيه اللي عليا؟»، «انقل ACME-12 للمراجعة». Claude بيشتغل باسمك ومش بيشوف غير اللي إنت تشوفه.", "In Claude, open Customize → Connectors → Add custom connector. On a company (Team) plan, the Claude owner adds it once for everyone.": "في Claude افتح Customize ← Connectors ← Add custom connector. لو Claude بتاع شركة (Team)، الأونر بيضيفه مرة واحدة للكل.", "Paste this address: ": "الصق العنوان ده: ", "Sign in to Ovrto when asked, and tap Allow.": "ادخل على Ovrto لما يطلب، ودوس اسمح.", "Copy the address": "انسخ العنوان", "Address copied. Paste it in Claude": "العنوان اتنسخ. الصقه في Claude"});
 var LANG = (() => { try { return JSON.parse(localStorage.getItem('baton.lang') || '"en"') === 'ar' ? 'ar' : 'en'; } catch { return 'en'; } })();
 const isAr = () => LANG === 'ar';
 var I18N_SKIP = '.row .t,.tc:not(.waitrow) .tt>b,.card>.t,.inrow .t,.stuck-row .t,.rv-item .t,.md,.mdbox,.mbody,.ev .txt,.ttl,textarea,input,select,[contenteditable],code,pre,kbd,.notr,.wordmark,.wm-anim,.mark-anim,.plate,.cp-t b,.cp-in>h1,.mhead b,.cv-name b,.chip-task,.mention,.toast .notr,.cl-row .nm>div:first-child,.prow .nm>div:first-child';

@@ -31,6 +31,17 @@ function drawSettings(full) {
   if (c.focus) { const f = $(`[data-sec="${c.focus}"]`, body); if (f) setTimeout(() => f.scrollIntoView({ block: 'start' }), 30); c.focus = null; }
   if (keepF) { const el = $$(keepF.sel, sh)[Math.max(0, keepF.idx)]; if (el) { el.value = keepF.value; el.focus(); try { el.setSelectionRange(keepF.s, keepF.e); } catch {} } }
 }
+/* Ovrto as a connector in Claude: people working in Claude add their tasks, update them and comment without leaving it */
+const MCP_URL = CFG.url + '/functions/v1/mcp';
+function claudePanel() {
+  return h('div', { class: 'pbody claudepanel' },
+    h('p', { class: 'note', text: 'Working in Claude? Connect Ovrto once, then ask Claude to put your work here: “add this as a task for Karim”, “what’s on my turn?”, “move ACME-12 to review”. Claude works as you and sees only what you can see.' }),
+    h('ol', { class: 'claudesteps' },
+      h('li', { text: 'In Claude, open Customize → Connectors → Add custom connector. On a company (Team) plan, the Claude owner adds it once for everyone.' }),
+      h('li', {}, 'Paste this address: ', h('code', { class: 'notr', 'data-mcp-url': '1', text: MCP_URL })),
+      h('li', { text: 'Sign in to Ovrto when asked, and tap Allow.' })),
+    h('button', { class: 'btn', 'data-copy-mcp': '1', onclick: () => copyText(MCP_URL, 'Address copied. Paste it in Claude') }, icon('copy', 14), 'Copy the address'));
+}
 function panel(title, sec, ...kids) { return h('section', { class: 'panel', 'data-sec': sec || null }, h('header', {}, h('h3', { text: title }), ...kids.filter(k => k && k.__head)), ...kids.filter(k => !(k && k.__head))); }
 function headBtn(el) { el.__head = true; return el; }
 function usedBy(n) { return h('span', { class: 'used', text: `Used by ${n} task${n === 1 ? '' : 's'}` }); }
@@ -445,6 +456,7 @@ function setMe(body) {
   body.append(panel('Language', 'lang', langPanel()));
   const np = h('input', { type: 'password', id: 'newPw', minlength: '6', placeholder: 'New password', autocomplete: 'new-password', 'aria-label': 'New password' });
   body.append(panel('Fingerprint & Face ID', 'passkeys', passkeysPanel()));
+  body.append(panel('Use Ovrto from Claude', 'claude', claudePanel()));
   body.append(panel('Account', 'account', h('div', { class: 'pbody' },
     h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } }, pwEye(np), h('button', { class: 'btn', onclick: async e => { if (np.value.length < 6) return toast('Use at least 6 characters'); const done = busy(e.currentTarget, 'Saving…'); const { error } = await sb.auth.updateUser({ password: np.value }); done(); if (error) toast(errText(error)); else { np.value = ''; toast('Password changed'); } } }, 'Change password')),
     h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } }, isAdmin() ? h('button', { class: 'btn', onclick: () => openCreateWs() }, icon('plus', 14), 'Create a workspace') : null, h('button', { class: 'btn danger', onclick: () => signOut() }, 'Sign out')))));

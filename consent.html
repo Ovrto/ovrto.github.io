@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://epictdzctjgbsctobejh.supabase.co; img-src 'self' data: https:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Connect to Ovrto</title>
+<meta name="theme-color" content="#2A44B0">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Instrument+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#F7F8FC;--surface:#fff;--ink:#11162E;--mute:#5B6280;--line:#DFE3EF;--cobalt:#2A44B0;--on:#fff;--soft:#E8ECFB;--bad:#B42318}
+@media (prefers-color-scheme:dark){:root{--bg:#0B0F22;--surface:#141933;--ink:#ECEEF8;--mute:#A2A8C4;--line:#262C4C;--cobalt:#8FA3FF;--on:#0B0F22;--soft:#1A2042;--bad:#FF8A80}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--bg);color:var(--ink);font:400 16px/1.55 "Instrument Sans","IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px max(16px,env(safe-area-inset-left))}
+html[lang=ar] body{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif}
+main{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px 24px}
+.mark{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;color:var(--mute);margin-bottom:18px}
+.mark img{width:28px;height:28px;border-radius:8px}
+h1{font-size:22px;line-height:1.3;margin:0 0 6px}
+p{margin:0 0 14px;color:var(--mute)}
+ul{margin:0 0 18px;padding-inline-start:20px}li{margin:6px 0}
+.who{background:var(--soft);border-radius:12px;padding:10px 14px;margin:0 0 18px;font-size:14px;overflow-wrap:anywhere}
+.row{display:flex;gap:10px}
+button{flex:1;font:600 15px inherit;font-family:inherit;padding:13px 16px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;min-height:48px}
+button.pri{background:var(--cobalt);border-color:var(--cobalt);color:var(--on)}
+button:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px}
+button:disabled{opacity:.6;cursor:default}
+.err{color:var(--bad)}
+.lang{align-self:center;flex:none;width:auto;min-height:36px;padding:6px 14px;font-size:13px;order:2}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<button class="lang" id="lang" type="button">عربي</button>
+<main id="box" aria-live="polite">
+  <div class="mark"><img src="icon-192.png" alt=""><span>Ovrto</span></div>
+  <h1 id="title" data-en="Checking…" data-ar="بنتأكد…">Checking…</h1>
+  <p id="lead"></p>
+  <div id="ask" hidden>
+    <ul>
+      <li data-en="See the tasks, projects and people you can already see in Ovrto" data-ar="يشوف التاسكات والمشاريع والناس اللي إنت شايفهم أصلًا في Ovrto"></li>
+      <li data-en="Add tasks, change their status, dates and who they're for, and comment, as you" data-ar="يضيف تاسكات، ويغيّر حالتها ومواعيدها ومين عليها، ويكتب كومنتات، باسمك"></li>
+      <li data-en="Never your password, and no money, salaries or saved logins you can't see" data-ar="مش هيشوف الباسورد بتاعك، ولا فلوس أو مرتبات أو باسوردات مش مسموحلك تشوفها"></li>
+    </ul>
+    <div class="who" id="who"></div>
+    <div class="row"><button id="no" type="button" data-en="Don't allow" data-ar="لأ">Don't allow</button><button id="yes" class="pri" type="button" data-en="Allow" data-ar="اسمح">Allow</button></div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
+<script src="consent.js"></script>
+</body>
+</html>
