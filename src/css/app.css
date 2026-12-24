@@ -1409,3 +1409,9 @@ input[type=date]::-webkit-date-and-time-value{text-align:start}
 .auth .pkhint{font-size:12px;text-align:center;margin:6px 0 0;color:var(--mute)}
 .more .mchev{margin-inline-start:auto;display:inline-flex;transition:transform .15s}.more .mchev.open{transform:rotate(180deg)}
 .side .side-gh{font-size:11px;font-weight:600;color:var(--mute);padding:10px 12px 2px;letter-spacing:.02em}
+/* phone header: title, search and bell on one line; the page's buttons go under them when there is no room */
+@media (max-width:820px){.head>.hrow{flex-wrap:nowrap;gap:6px}.head>.hrow>.ptitle,.head>.hrow>.ptitle-w{flex:0 1 auto;min-width:0}.head>.hrow>:not(.ptitle):not(.ptitle-w):not(.sp){flex:none}
+  .head>.hrow.two{flex-wrap:wrap;row-gap:8px}.head>.hrow.two>.ptitle{max-width:calc(100% - 100px)}.head>.hrow.two::after{content:"";order:1;flex:0 0 100%;height:0}.head>.hrow.two>:not(.ptitle):not(.ptitle-w):not(.sp):not([data-gsearch]):not(.bell){order:2}}
+.clash{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.clash-v>div{overflow-wrap:anywhere;white-space:pre-wrap;max-height:160px;overflow:auto}
+.clash-b{display:flex;gap:8px;justify-content:flex-end}

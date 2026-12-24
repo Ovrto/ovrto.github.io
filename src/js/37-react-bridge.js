@@ -636,7 +636,7 @@ function openApproval(a) {
 }
 async function receivePurchase(a) {
   const it = stockOf(a.stock_item_id);
-  if (it) { const ok = await moveStock(it, Number(a.qty), `Purchase: ${a.title}`, { approval_id: a.id }); if (!ok) return; }
+  if (it && !(S.stockMoves || []).some(m => m.approval_id === a.id)) { const ok = await moveStock(it, Number(a.qty), `Purchase: ${a.title}`, { approval_id: a.id }); if (!ok) return; }
   const r = await write({ t: 'approvals', op: 'update', id: a.id, patch: { state: 'received' } }); if (r?.error) return toast(errText(r.error));
   a.state = 'received'; closeSheet(true); refresh(); toast(it ? `${a.qty} added to ${it.name}` : 'Marked as received');
 }

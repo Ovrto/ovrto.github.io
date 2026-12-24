@@ -36,6 +36,7 @@ async function loadMoney() {
   M.rows = {}; for (const r of a.data || []) M.rows[r.project_id] = r; M.settings = (b.data || [])[0] || { workspace_id: ws, currency: localCurrency() }; M.salary = canSeeSalaries() ? ((c.data || [])[0]?.team_monthly ?? null) : null; M.hwSalary = canSeeSalaries() ? ((c.data || [])[0]?.hw_monthly ?? null) : null; M.loaded = ws;
 }
 const moneyOf = pid => M.rows[pid] || { project_id: pid, workspace_id: S.ws.id, contract: {}, payments: [], costs: [], share: null };
+const hasMoney = pid => { const r = M.rows[pid]; return !!r && (Object.keys(r.contract || {}).length > 0 || (r.payments || []).length > 0 || (r.costs || []).length > 0); };
 const cur = () => M.settings?.currency || localCurrency();
 const fmtMoney = n => (n == null || isNaN(n) ? '—' : Math.round(n).toLocaleString('en-US') + ' ' + cur());
 const monthsBetween = (a, b) => { if (!a) return 0; const s = new Date(a), e = b ? new Date(b) : new Date(); return Math.max(0, (e - s) / (30.44 * 864e5)); };

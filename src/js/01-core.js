@@ -238,10 +238,19 @@ const WS_TABLES = ['statuses', 'task_types', 'fields', 'routing_rules', 'views',
 const LOCAL = { statuses: 'statuses', task_types: 'types', fields: 'fields', routing_rules: 'rules', views: 'views', projects: 'projects', tasks: 'tasks', invites: 'invites', leaves: 'leaves', deploys: 'deploys', deals: 'deals', notif_mutes: 'mutes', task_time: 'time', devices: 'devices', work_orders: 'workOrders', tickets: 'tickets', test_cases: 'testCases', test_results: 'testResults', incidents: 'incidents', approvals: 'approvals', stock_items: 'stock', stock_moves: 'stockMoves' };
 const ORDER = { statuses: 'position', task_types: 'position', fields: 'position', routing_rules: 'position', views: 'position', projects: 'created_at', tasks: 'number', invites: 'created_at', leaves: 'start_date', deploys: 'at', deals: 'created_at' , notif_mutes: 'created_at', task_time: 'started_at', devices: 'created_at', work_orders: 'created_at', tickets: 'created_at', test_cases: 'position', test_results: 'tested_at', incidents: 'created_at', approvals: 'created_at', stock_items: 'name', stock_moves: 'created_at' };
 
+/* the server answers with at most 1,000 rows at a time: keep asking until every row is here */
+const PAGE_KEY = { notif_mutes: ['target_id'], work_orders: ['task_id'], tickets: ['task_id'], incidents: ['task_id'], test_results: ['run_id', 'case_id'], invites: ['email'], reactions: ['message_id', 'user_id', 'emoji'], workspace_members: ['user_id'] };
+async function allRows(t, order, build) {
+  const page = (from, head) => { let q = build(sb.from(t).select('*', head ? { count: 'exact' } : undefined)); if (order) q = q.order(order, { ascending: true }); for (const k of PAGE_KEY[t] || ['id']) if (k !== order) q = q.order(k, { ascending: true }); return q.range(from, from + 999); };
+  const r = await page(0, true); if (r.error) return r;
+  const rows = r.data || [];
+  while (rows.length < (r.count || 0)) { const n = await page(rows.length); if (n.error) return n; if (!n.data?.length) break; rows.push(...n.data); }
+  return { data: rows, error: null };
+}
 async function loadTable(t) {
   if (!S.ws) return;
   const ws = S.ws.id;
-  const { data, error } = await sb.from(t).select('*').eq('workspace_id', ws).order(ORDER[t], { ascending: true });
+  const { data, error } = await allRows(t, ORDER[t], q => q.eq('workspace_id', ws));
   if (S.ws?.id !== ws) return; // switched workspace while this was loading
   if (error) { if (!isNetErr(error) && ['invites', 'leaves', 'deploys', 'deals', 'notif_mutes', 'task_time', 'devices', 'work_orders', 'tickets', 'test_cases', 'test_results', 'incidents', 'approvals', 'stock_items', 'stock_moves'].includes(t)) S[LOCAL[t]] = []; return; } // offline: keep what this phone already has
   S[LOCAL[t]] = data || [];
@@ -249,8 +258,8 @@ async function loadTable(t) {
 async function loadMembers() {
   const ws = S.ws.id;
   const [{ data: mem }, { data: profs }] = await Promise.all([
-    sb.from('workspace_members').select('*').eq('workspace_id', ws),
-    sb.from('profiles').select('*'),
+    allRows('workspace_members', null, q => q.eq('workspace_id', ws)),
+    allRows('profiles', null, q => q),
   ]);
   if (S.ws?.id !== ws) return;
   if (mem) S.members = mem;
@@ -365,15 +374,70 @@ async function write(op) {
     return { error: e };
   }
 }
+/* a task changed offline while a teammate changed the same thing: never overwrite their newer change silently.
+   Lists (files, checklist) and custom fields are put together; anything else that clashes keeps theirs and asks. */
+const same = (a, b) => stable(a ?? null) === stable(b ?? null);
+const stable = v => Array.isArray(v) ? '[' + v.map(stable).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}' : JSON.stringify(v ?? null);
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+function mergeChange(base, mine, theirs) { // → { value } or { clash: true }
+  if (same(theirs, base) || same(theirs, mine)) return { value: mine };
+  if (Array.isArray(mine) && Array.isArray(theirs)) {
+    const b = Array.isArray(base) ? base : []; const has = (l, x) => l.some(y => same(x, y));
+    return { value: [...theirs.filter(x => has(mine, x) || !has(b, x)), ...mine.filter(x => !has(b, x) && !has(theirs, x))] };
+  }
+  if (isObj(mine) && isObj(theirs)) {
+    const b = isObj(base) ? base : {}; const out = Object.assign({}, theirs);
+    for (const k of new Set([...Object.keys(b), ...Object.keys(mine)])) {
+      if (same(mine[k], b[k])) continue; if (!same(theirs[k], b[k]) && !same(theirs[k], mine[k])) return { clash: true };
+      if (k in mine) out[k] = mine[k]; else delete out[k];
+    }
+    return { value: out };
+  }
+  return { clash: true };
+}
+const CLASH_NAME = { title: 'Title', description: 'Details', status_id: 'Status', assignee_id: 'Assigned to', reviewer_id: 'Reviewer', priority: 'Priority', type_id: 'Type', project_id: 'Project', sprint: 'Sprint', due_date: 'Due', start_date: 'Starts', stopped: 'Where I stopped', fields: 'Fields' };
+async function settleOffline(op, clashes) { // the update to send, or null when nothing is left to send
+  const keys = Object.keys(op.patch); const { data: now, error } = await sb.from('tasks').select('*').eq('id', op.id).maybeSingle();
+  if (error) throw error; if (!now) return op;
+  const patch = {};
+  for (const k of keys) {
+    if (!(k in now)) { patch[k] = op.patch[k]; continue; }
+    const r = mergeChange(op.base[k], op.patch[k], now[k]);
+    if (!r.clash) patch[k] = r.value;
+    else if (CLASH_NAME[k]) { const old = clashes.find(c => c.id === op.id && c.k === k); if (old) old.mine = op.patch[k]; else clashes.push({ id: op.id, k, mine: op.patch[k], theirs: now[k] }); }
+  }
+  return Object.keys(patch).length ? Object.assign({}, op, { patch }) : null;
+}
+function clashText(k, v) {
+  if (v == null || v === '') return 'Empty';
+  if (k === 'status_id') return stOf(v)?.name || 'Empty'; if (k === 'type_id') return tyOf(v)?.name || 'Empty'; if (k === 'project_id') return pjOf(v)?.name || 'Empty';
+  if (k === 'assignee_id' || k === 'reviewer_id') return dname(prof(v)) || 'Someone'; if (k === 'priority') return prioName(v); if (k === 'due_date' || k === 'start_date') return fmtDate(v);
+  return typeof v === 'object' ? String(v.text || 'Changed') : String(v);
+}
+function clashSheet(list) {
+  list = list.filter(c => taskOf(c.id)); if (!list.length) return;
+  openSheet({ title: 'Changed while you were offline', kind: 'center', stack: !!currentSheet(), key: 'clash', build: sh => {
+    const body = h('div', { class: 'sbody' }, h('p', { class: 'note', text: 'A teammate changed the same thing. Ovrto kept their version. Pick yours if it is the right one.' }));
+    for (const c of list) {
+      const box = h('div', { class: 'clash', 'data-clash': c.k }, h('div', { class: 'sm mute' }, h('span', { text: taskKey(taskOf(c.id)) }), ' · ', h('span', { text: CLASH_NAME[c.k] })),
+        h('div', { class: 'clash-v' }, h('span', { class: 'sm mute', text: 'Theirs' }), h('div', { class: 'notr', dir: 'auto', text: clashText(c.k, c.theirs) })),
+        h('div', { class: 'clash-v' }, h('span', { class: 'sm mute', text: 'Yours' }), h('div', { class: 'notr', dir: 'auto', text: clashText(c.k, c.mine) })),
+        h('div', { class: 'clash-b' }, h('button', { class: 'btn sm', onclick: () => done() }, 'Keep theirs'), h('button', { class: 'btn sm pri', onclick: async () => { if (await patchTask(c.id, { [c.k]: c.mine }, { noUndo: true })) done(); } }, 'Use mine')));
+      const done = () => { box.remove(); if (!body.querySelector('.clash')) closeSheet(true); };
+      body.append(box);
+    }
+    sh.append(body);
+  } });
+}
 let flushing = false;
 async function flushOutbox() {
   flushFiles();
   if (flushing || !S.outbox.length || !navigator.onLine) return;
-  flushing = true; let failed = 0, saved = 0;
+  flushing = true; let failed = 0, saved = 0; const clashes = [];
   while (S.outbox.length && navigator.onLine) {
     const op = S.outbox[0];
     try {
-      WAIT.quiet++; let r; try { r = await exec(op); } finally { WAIT.quiet--; }
+      WAIT.quiet++; let r; try { const send = op.t === 'tasks' && op.op === 'update' && op.base ? await settleOffline(op, clashes) : op; r = send ? await exec(send) : {}; } finally { WAIT.quiet--; }
       if (r.error && isNetErr(r.error)) break;
       if (r.error && !(op.op === 'insert' && /duplicate key/i.test(r.error.message || ''))) failed++; else saved++;
       S.outbox.shift(); persistOutbox();
@@ -382,8 +446,8 @@ async function flushOutbox() {
   flushing = false;
   if (!S.outbox.length && (saved || failed)) {
     if (failed) toast(`${failed} change${failed === 1 ? '' : 's'} couldn’t be saved (someone may have changed or removed ${failed === 1 ? 'it' : 'them'}). Showing the latest.`, null, 8000);
-    else toast('All changes saved');
-    refreshData();
+    else if (!clashes.length) toast('All changes saved');
+    const p = refreshData(); if (clashes.length) Promise.resolve(p).catch(() => {}).then(() => clashSheet(clashes));
   }
 }
 addEventListener('online', () => { S.online = true; renderPill(); flushOutbox(); });
@@ -401,9 +465,10 @@ async function patchTask(id, patch, opts = {}) {
   const t = taskOf(id); if (!t) return;
   if (reviewLocked(t)) { toast(lockText(t)); return false; }
   if ('status_id' in patch && patch.status_id !== t.status_id && !canMoveStatus(t)) { toast(statusLockText(t)); refresh(); return false; }
+  if ('status_id' in patch && closesByReview(t, patch.status_id)) { toast(`${first(prof(reviewerOf(t))) || 'The reviewer'} closes this bug. Send it to review.`); refresh(); return false; }
   const prev = {}; for (const k in patch) prev[k] = clone(t[k] ?? null);
   Object.assign(t, clone(patch)); applyLocal(t); refresh();
-  const r = await write({ t: 'tasks', op: 'update', id, patch });
+  const r = await write({ t: 'tasks', op: 'update', id, patch, base: prev });
   if (r.error) { Object.assign(t, prev); applyLocal(t); refresh(); toast(errText(r.error)); return false; }
   if (r.data && r.data[0]) Object.assign(t, r.data[0]);
   refresh(); snapshot();

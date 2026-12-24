@@ -229,7 +229,7 @@ function viewProjects() {
     const ts = pTasks(p.id); const left = ts.filter(t => !isClosed(t)).length; const bugs = officeOnly() ? 0 : ts.filter(t => isBug(t) && !isClosed(t)).length;
     return h('button', { class: 'pjcard', 'data-project': p.id, onclick: () => go({ v: 'project', id: p.id }) },
       h('span', { class: 'swatch', style: { background: p.color } }),
-      h('span', { class: 'grow' }, h('b', { text: p.name }), h('span', { class: 'sm mute', text: [pDept(p) === 'hardware' ? 'Hardware' : null, plural(left, 'task') + ' left', bugs ? plural(bugs, 'open bug') : null].filter(Boolean).join(' · ') })),
+      h('span', { class: 'grow' }, h('b', { text: p.name }), h('span', { class: 'sm mute' }, [pDept(p) === 'hardware' ? 'Hardware' : null, plural(left, 'task') + ' left', bugs ? plural(bugs, 'open bug') : null].filter(Boolean).flatMap((x, i) => [i ? ' · ' : null, h('span', { text: x })]))),
       h('span', { class: 'go' }, icon('back', 16)));
   };
   const group = (title, hint, list) => h('section', { class: 'pjgroup' }, h('h2', { text: title }),

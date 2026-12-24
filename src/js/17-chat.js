@@ -24,8 +24,8 @@ async function loadChat() {
   const ws = S.ws.id; const since = new Date(Date.now() - CHAT_DAYS * 864e5).toISOString();
   const [c, m, r, rd, hu] = await Promise.all([
     sb.from('channels').select('*').eq('workspace_id', ws).order('created_at', { ascending: true }),
-    sb.from('messages').select('*').eq('workspace_id', ws).gte('created_at', since).order('created_at', { ascending: true }).limit(5000),
-    sb.from('reactions').select('*').eq('workspace_id', ws),
+    allRows('messages', 'created_at', q => q.eq('workspace_id', ws).gte('created_at', since)),
+    allRows('reactions', null, q => q.eq('workspace_id', ws)),
     sb.from('chat_reads').select('*').eq('user_id', uid()),
     sb.from('huddles').select('*').eq('workspace_id', ws),
   ]);

@@ -73,17 +73,17 @@ function setWorkspace(body) {
   // members
   const counts = id => S.tasks.filter(t => t.assignee_id === id && !isClosed(t)).length;
   body.append(panel(`Members · ${S.members.length}`, 'members', ...S.members.map(m => {
-    const p = prof(m.user_id); const self = m.user_id === uid();
+    const p = prof(m.user_id); const self = m.user_id === uid(); const boss = m.user_id === S.ws.owner_id;
     return h('div', { class: 'prow' }, avatar(p, { size: 'lg' }), h('div', { class: 'nm' }, h('div', { text: dname(p) + (self ? ' (you)' : '') }), h('div', { class: 'sub', text: `${p?.email || ''} · ${counts(m.user_id)} open` }),
         h('button', { class: 'lnk sm', 'data-member-dept': m.user_id, onclick: () => openDeptPicker({ forUser: m.user_id }) }, deptLabel(m) || 'Set department')),
-      self ? h('span', { class: 'sub', text: m.role === 'admin' ? 'Admin' : 'Member' }) :
+      boss ? h('span', { class: 'sub', 'data-owner': '1', text: 'Owner' }) : self ? h('span', { class: 'sub', text: m.role === 'admin' ? 'Admin' : 'Member' }) :
         h('select', { 'aria-label': `Role for ${dname(p)}`, onchange: async e => { const { error } = await sb.from('workspace_members').update({ role: e.target.value }).eq('workspace_id', S.ws.id).eq('user_id', m.user_id).select(); if (error) { toast(errText(error)); e.target.value = m.role; } else { m.role = e.target.value; toast('Role updated'); render(); } } },
           h('option', { value: 'member', selected: m.role === 'member' }, 'Member'), h('option', { value: 'admin', selected: m.role === 'admin' }, 'Admin')),
-      !self && m.role !== 'admin' ? h('label', { class: 'check sm', title: 'Let this person add new members (not admins)' }, h('input', { type: 'checkbox', checked: !!m.can_invite, 'aria-label': `${dname(p)} can add people`, onchange: async e => {
+      !self && !boss && m.role !== 'admin' ? h('label', { class: 'check sm', title: 'Let this person add new members (not admins)' }, h('input', { type: 'checkbox', checked: !!m.can_invite, 'aria-label': `${dname(p)} can add people`, onchange: async e => {
         const v = e.target.checked; const { error } = await sb.from('workspace_members').update({ can_invite: v }).eq('workspace_id', S.ws.id).eq('user_id', m.user_id).select();
         if (error) { e.target.checked = !v; return toast(errText(error)); } m.can_invite = v; toast(v ? `${first(p)} can now add people` : `${first(p)} can no longer add people`);
       } }), h('span', { text: 'Can add people' })) : null,
-      self ? null : h('button', { class: 'btn sm ghost danger', onclick: e => confirmIn(e.currentTarget.closest('.panel'), { text: `Remove ${dname(p)} from ${S.ws.name}? Their tasks stay.`, yes: 'Remove', danger: true, onYes: async () => {
+      self || boss ? null : h('button', { class: 'btn sm ghost danger', onclick: e => confirmIn(e.currentTarget.closest('.panel'), { text: `Remove ${dname(p)} from ${S.ws.name}? Their tasks stay.`, yes: 'Remove', danger: true, onYes: async () => {
         const { error } = await sb.from('workspace_members').delete().eq('workspace_id', S.ws.id).eq('user_id', m.user_id);
         if (error) return toast(errText(error)); S.members = S.members.filter(x => x.user_id !== m.user_id); toast('Member removed'); drawSettings(); render();
       } }) }, 'Remove'));
@@ -327,7 +327,7 @@ function setItems(body) {
     const n = S.tasks.filter(t => t.project_id === p.id).length;
     return h('div', { class: 'prow' }, colorBtn(p.color, c => cfgUpsert('projects', Object.assign({}, p, { color: c }))),
       txtInput(p.name, v => v && cfgUpsert('projects', Object.assign({}, p, { name: v }), 'Project renamed'), { 'aria-label': 'Project name', style: { flex: '1 1 160px', fontWeight: '600' } }), usedBy(n),
-      h('button', { class: 'btn sm ghost danger', onclick: e => confirmIn(e.currentTarget.closest('.panel'), { text: `Delete “${p.name}”? ${n} task${n === 1 ? '' : 's'} will have no project.`, yes: 'Delete', danger: true, onYes: () => cfgDelete('projects', p.id, 'Project deleted') }) }, 'Delete'));
+      h('button', { class: 'btn sm ghost danger', onclick: async e => { const pn = e.currentTarget.closest('.panel'); if (canSeeSomeMoney() && M.loaded !== S.ws.id) await loadMoney().catch(() => {}); confirmIn(pn, { text: `Delete “${p.name}”? ` + (hasMoney(p.id) ? 'Its contract, payments and costs are deleted too, for good. ' : '') + `${n} task${n === 1 ? '' : 's'} will have no project.`, yes: 'Delete', danger: true, onYes: () => cfgDelete('projects', p.id, 'Project deleted') }); } }, 'Delete'));
   }), h('div', { class: 'pbody' }, h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } }, pn, h('button', { class: 'btn', onclick: addP }, icon('plus', 14), 'Add project')))));
 }
 function fieldRow(f) {

@@ -12,6 +12,8 @@ function reviewLocked(t) { return !!t && catOf(t) === 'review' && !canReview(t);
 function lockText(t) { const r = reviewerOf(t); return `Waiting for ${r ? first(prof(r)) || 'the reviewer' : 'the reviewer'}’s review. Only the reviewer or an admin can change it now.`; }
 /* status belongs to the people on the task: its developer, whoever has the turn, its reviewer, or an admin. A task nobody has yet is open to anyone. */
 function canMoveStatus(t) { if (!t) return false; if (isAdmin()) return true; const me = uid(); return !t.assignee_id || t.assignee_id === me || t.turn_owner === me || reviewerOf(t) === me; }
+/* a bug is closed by its reviewer (or an admin), never by the person who fixed it */
+function closesByReview(t, statusId) { return !!t && stOf(statusId)?.category === 'done' && catOf(t) !== 'done' && !!tyOf(t.type_id)?.is_bug && !!firstStatus('review') && !!reviewerOf(t) && !canReview(t); }
 function statusLockText(t) { const a = prof(t.assignee_id); return `Only ${a ? first(a) || 'the developer' : 'the developer'}, the reviewer or an admin can change this task’s status.`; }
 function reviewCount() { return S.tasks.filter(t => catOf(t) === 'review' && canReview(t)).length; }
 function syncBadge() {
@@ -202,9 +204,15 @@ function pageHead(title, sub, tools, extra) {
     : isPhone() && !['myturn', 'review', 'inbox', 'chat', 'insights', 'owner'].includes(S.route.v)
     ? h('button', { class: 'ptitle', 'data-tour': 'view-title', onclick: () => viewSwitcher() }, h('span', { class: 't', text: title }), h('span', { class: 'chev' }, icon('chev', 20)))
     : h('h1', { class: 'ptitle', 'data-tour': 'view-title' }, h('span', { class: 't', text: title }));
-  return h('header', { class: 'head' },
-    h('div', { class: 'hrow' }, t, h('span', { class: 'sp' }), tools || null, isPhone() ? h('button', { class: 'x gsearch-m', 'data-gsearch': '1', 'aria-label': 'Search', title: 'Search', onclick: () => cmdk.open() }, icon('search', 20)) : null, isPhone() && S.route.v !== 'inbox' ? bellButton() : null),
+  const hrow = h('div', { class: 'hrow' }, t, h('span', { class: 'sp' }), tools || null, isPhone() ? h('button', { class: 'x gsearch-m', 'data-gsearch': '1', 'aria-label': 'Search', title: 'Search', onclick: () => cmdk.open() }, icon('search', 20)) : null, isPhone() && S.route.v !== 'inbox' ? bellButton() : null);
+  if (isPhone() && tools) queueMicrotask(() => fitHead(hrow));
+  return h('header', { class: 'head' }, hrow,
     sub ? h('div', { class: 'hsub' }, sub) : null, extra || null);
+}
+/* phone: the title, search and bell always share the first line; the page's own buttons move under them only when the title wouldn't fit */
+function fitHead(row) {
+  if (!row.isConnected) return; const t = row.querySelector('.ptitle .t');
+  if (row.scrollWidth > row.clientWidth + 1 || (t && t.scrollWidth > t.clientWidth + 1)) row.classList.add('two');
 }
 
 /* ── task card + row ── */
@@ -261,11 +269,12 @@ function quickMove(anchor, t) {
     onPick: v => { const grp = groups.find(x => String(x.key) === String(v)); const p = groupPatch(t, grp); if (p) moveTask(t, p); } });
 }
 async function moveTask(t, patch) {
+  if (patch.status_id && closesByReview(t, patch.status_id) && canMoveStatus(t) && !reviewLocked(t)) { refresh(); return handoff(t, 'Send to review', { status_id: firstStatus('review').id }); }
   const before = catOf(t); const prev = {}; for (const k in patch) prev[k] = clone(t[k] ?? null);
   const ok = await patchTask(t.id, patch, { noUndo: true });
   if (!ok) return; const after = catOf(t);
   let msg = 'Moved';
-  if (patch.status_id) { msg = after === 'done' ? 'Approved — moved to Done' : after === 'review' ? 'Sent to review' : `Moved to ${stOf(patch.status_id).name}`; if (after !== before) askPushSoon(); }
+  if (patch.status_id) { msg = after === 'done' ? (before === 'review' ? 'Approved — moved to Done' : 'Moved to Done') : after === 'review' ? 'Sent to review' : `Moved to ${stOf(patch.status_id).name}`; if (after !== before) askPushSoon(); }
   else if ('assignee_id' in patch) msg = patch.assignee_id ? `${first(prof(patch.assignee_id))}’s on it` : 'Developer cleared';
   toast(msg, { label: 'Undo', fn: () => patchTask(t.id, prev) });
 }
@@ -687,6 +696,7 @@ function notifLine(n) {
     case 'decision': return `${key} needs a decision`;
     case 'mention': return `${who} mentioned you`;
     case 'comment': return `${who} commented`;
+    case 'reassigned': return t?.assignee_id ? `${who} gave ${key} to ${first(prof(t.assignee_id)) || 'someone else'}` : `${who} took ${key} off your list`;
     case 'status': return `${who} moved it to ${n.detail || 'a new status'}`;
     case 'waiting': return `${who} is waiting on you`;
     case 'retest': return `Please retest. It is on`;
