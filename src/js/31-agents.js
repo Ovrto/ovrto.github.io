@@ -37,17 +37,38 @@ const AGENT_JOBS = {
   casestudy: { label: 'Case study', hint: 'From a finished project', pick: 'project', facts: x => ({ project: x.name, kind: pDept(x), about: x.about || '', finished: doneThisWeek(x.id, 365).slice(0, 40) }), out: 'copy' },
   purchase: { label: 'Purchase request', hint: 'Items, quantities, project, when and why', input: 'e.g. 8 QR readers and 200 m cable for Mivida by Dec 1', facts: () => ({ projects: S.projects.map(p => p.name) }), out: 'copy' },
   jobpost: { label: 'Job post', hint: 'About the job, what you’ll do, what we need', input: 'Which role? Anything special?', facts: () => ({ company: S.ws.name }), out: 'copy' },
+  objection: { label: 'Answer an objection', hint: 'What they really worry about, questions to ask, a reply', input: 'Paste what the client said, e.g. “too expensive” or “we already use another system”', facts: () => ({}), out: 'copy' },
+  pipeline: { label: 'Review my deals', hint: 'Which deals to push this week and the exact next step', show: () => (S.deals || []).some(d => OPEN_STAGES.includes(d.stage)), facts: () => ({ deals: (S.deals || []).filter(d => OPEN_STAGES.includes(d.stage)).slice(0, 40).map(dealFacts) }), out: 'copy' },
+  rfp: { label: 'Answer requirements', hint: 'Compliant, partly or not now, with a short answer each', input: 'Paste the client’s requirements or RFP questions', facts: () => ({}), out: 'copy' },
+  postmortem: { label: 'Postmortem', hint: 'Timeline, root cause and actions with owners', input: 'What happened, when, and how it was fixed', facts: () => ({}), out: 'copy' },
+  designreview: { label: 'Review a design', hint: 'Problems by impact on the user, with fixes', input: 'Describe the screen or flow, or paste the design notes', facts: () => ({}), out: 'copy' },
+  usertest: { label: 'Usability test plan', hint: 'Who, tasks to try, what to watch', input: 'What do you want to test?', facts: () => ({}), out: 'copy' },
+  metric: { label: 'Define a metric', hint: 'Exact formula, what counts, period', input: 'e.g. Active users, on-time delivery, churn', facts: () => ({}), out: 'copy' },
+  stories: { label: 'User stories', hint: 'With acceptance criteria, by value', pick: 'task', facts: x => ({ task: taskFacts(x) }), out: 'subtasks' },
+  prioritize: { label: 'What to build first', hint: 'Scored with RICE and ranked', input: 'Paste the ideas or requests, one per line', facts: () => ({}), out: 'copy' },
+  statusreport: { label: 'Project status report', hint: 'On track or not, next steps, risks, decisions', pick: 'project', facts: x => projFacts(x), out: 'copy' },
+  risklog: { label: 'Project risks', hint: 'Likelihood, impact, what we do, owner', pick: 'project', facts: x => projFacts(x), out: 'items' },
+  decision: { label: 'Decision memo', hint: 'Options, cost and risk, a recommendation', input: 'What needs deciding, and what you know', facts: () => ({}), out: 'copy' },
+  monthclose: { label: 'Month-end close', hint: 'The close checklist, in order', facts: () => ({ company: S.ws.name }), out: 'items' },
+  suppliers: { label: 'Compare suppliers', hint: 'Price, lead time, terms, and which to pick', input: 'Paste the quotes or notes for each supplier', facts: () => ({}), out: 'copy' },
+  sop: { label: 'Write a procedure', hint: 'Who does each step and what done looks like', input: 'Which process? e.g. receiving goods at the warehouse', facts: () => ({}), out: 'items' },
+  kbarticle: { label: 'Help article', hint: 'From a solved problem, in the customer’s words', input: 'What was the problem and how was it fixed?', facts: () => ({}), out: 'copy' },
+  health: { label: 'Account health check', hint: 'Good, watch or at risk, and the next 30 days', input: 'Client name and what you know: usage, issues, mood, renewal date', facts: () => ({}), out: 'copy' },
+  campaign: { label: 'Campaign plan', hint: 'Audience, message, channels, dates, measures', input: 'What is the goal? e.g. 30 demo requests in March', facts: () => ({}), out: 'copy' },
+  interview: { label: 'Interview plan', hint: 'Questions per skill and a scorecard', input: 'Which role?', facts: () => ({}), out: 'copy' },
+  review: { label: 'Performance review', hint: 'Balanced, with examples and goals', input: 'Your notes about the person’s work this period', facts: () => ({}), out: 'copy' },
+  policy: { label: 'Policy or announcement', hint: 'In plain language', input: 'e.g. Work from home policy, Ramadan hours', facts: () => ({}), out: 'copy' },
   onboarding: { label: 'Onboarding checklist', hint: 'First two weeks for a new person', input: 'Which role or department?', facts: () => ({}), out: 'copy' },
 };
 const AGENTS = {
   backend: ['apiplan', 'sentback', 'standup', 'split', 'deploynotes'], frontend: ['screens', 'sentback', 'standup', 'split'],
-  mobile: ['screens', 'sentback', 'standup', 'split', 'releasenotes'], devops: ['deploycheck', 'incident', 'deploynotes', 'standup'],
-  data: ['experiment', 'standup', 'split'], design: ['uxcopy', 'screens', 'split'], qa: ['testcases', 'signoff', 'complaint'],
-  product: ['brd', 'weekplan', 'releasenotes', 'ceobrief'], pm: ['weekplan', 'brd', 'releasenotes'], management: ['ceobrief', 'pnl', 'weekplan'],
+  mobile: ['screens', 'sentback', 'standup', 'split', 'releasenotes'], devops: ['deploycheck', 'incident', 'postmortem', 'deploynotes', 'standup'],
+  data: ['metric', 'experiment', 'standup', 'split'], design: ['designreview', 'uxcopy', 'screens', 'usertest'], qa: ['testcases', 'signoff', 'complaint'],
+  product: ['brd', 'stories', 'prioritize', 'weekplan', 'releasenotes', 'ceobrief'], pm: ['statusreport', 'risklog', 'weekplan', 'brd'], management: ['ceobrief', 'decision', 'pnl', 'weekplan'],
   hwlead: ['hwbrief', 'changelog', 'fieldbug'], hardware: ['fieldbug', 'changelog', 'split'], embedded: ['changelog', 'fieldbug', 'split'],
-  field: ['servicereport', 'surveynotes', 'fieldbug'], support: ['complaint', 'reply', 'fieldbug'],
-  sales: ['followups', 'callnote'], presales: ['proposal', 'demoplan', 'surveynotes'], success: ['renewal', 'reply', 'complaint'],
-  marketing: ['social', 'casestudy'], finance: ['collections', 'pnl', 'purchase'], operations: ['purchase'], hr: ['jobpost', 'onboarding'],
+  field: ['servicereport', 'surveynotes', 'fieldbug'], support: ['complaint', 'reply', 'kbarticle', 'fieldbug'],
+  sales: ['followups', 'pipeline', 'callnote', 'objection'], presales: ['proposal', 'demoplan', 'rfp', 'surveynotes'], success: ['health', 'renewal', 'reply', 'complaint'],
+  marketing: ['campaign', 'social', 'casestudy'], finance: ['collections', 'monthclose', 'pnl', 'purchase'], operations: ['purchase', 'suppliers', 'sop'], hr: ['jobpost', 'interview', 'onboarding', 'review', 'policy'],
 };
 /* ── what an agent may read: only what this person can already see ── */
 const taskFacts = t => ({ key: taskKey(t), title: t.title, type: tyOf(t.type_id)?.name || '', status: stOf(t.status_id)?.name || '', description: String(t.description || '').slice(0, 3000),
@@ -57,6 +78,8 @@ const myRecent = () => { const day = Date.now() - 36 * 3600e3; return S.tasks.fi
   .map(t => Object.assign(taskFacts(t), { description: undefined, whose_turn: t.turn_owner === uid() ? 'mine' : t.turn_owner ? first(prof(t.turn_owner)) : null, stopped: t.stopped?.text || null, done_recently: !!t.completed_at })); };
 const doneThisWeek = (pid, days = 7) => { const since = Date.now() - days * 864e5; return S.tasks.filter(t => (!pid || t.project_id === pid) && t.completed_at && new Date(t.completed_at) > since).map(t => ({ key: taskKey(t), title: t.title, type: tyOf(t.type_id)?.name || '' })); };
 const readyToShip = pid => S.tasks.filter(t => t.project_id === pid && ['review', 'done'].includes(catOf(t)) && (!t.completed_at || new Date(t.completed_at) > Date.now() - 7 * 864e5)).map(t => ({ key: taskKey(t), title: t.title }));
+const projFacts = p => { const ts = pTasks(p.id); const today = todayIso();
+  return { project: p.name, about: p.about || '', open: ts.filter(t => !isClosed(t)).slice(0, 40).map(t => ({ key: taskKey(t), title: t.title, status: stOf(t.status_id)?.name || '', due: t.due_date || null, developer: t.assignee_id ? first(prof(t.assignee_id)) : null, late: !!(t.due_date && t.due_date < today) })), finished: doneThisWeek(p.id, 14) }; };
 const dealFacts = d => ({ name: d.name, wants: kindName(d.kind), stage: stageName(d.stage), contact: [d.contact?.name, d.contact?.role].filter(Boolean).join(', '), next_step: d.next_step || null, next_date: d.next_date || null, notes: d.notes || null,
   presales: dealTasks(d.id).map(t => ({ type: tyOf(t.type_id)?.name || '', title: t.title, status: stOf(t.status_id)?.name || '', notes: String(t.description || '').slice(0, 2500) })) });
 function weekFacts() {
@@ -69,6 +92,30 @@ function moneyFacts(side) {
   const ps = S.projects.filter(p => canSeeProjMoney(p) && (!side || pDept(p) === side));
   return { money: { projects: ps.map(p => { const x = moneyMath(p.id); return { name: p.name, side: pDept(p), contract: x.value ? fmtMoney(x.value) : 'not added yet', received: fmtMoney(x.received), still_to_come: fmtMoney(x.outstanding), late_payments: x.late.length, signed: !!signedOf(p) }; }),
     late: lateMoney() }, late_work: ps.map(p => ({ project: p.name, late_tasks: pTasks(p.id).filter(t => !isClosed(t) && t.due_date && t.due_date < todayIso()).length })) };
+}
+/* ── suggestions: once a day the agent looks at the person's own tasks and says what would make the week easier ── */
+const recsFacts = () => { const today = todayIso(); return { tasks: myRecent().map(t => Object.assign(t, { late: !!(t.due && t.due < today) })),
+  waiting_on_me: S.tasks.filter(t => !isClosed(t) && turnIsMine(t) && t.assignee_id !== uid()).slice(0, 15).map(t => ({ key: taskKey(t), title: t.title, since: t.turn_since || null })),
+  sent_back: S.tasks.filter(t => !isClosed(t) && t.assignee_id === uid() && (t.sendbacks || 0) > 0).map(t => ({ key: taskKey(t), title: t.title, times: t.sendbacks })), today }; };
+const recsKey = d => `recs.${uid()}.${d?.k || ''}.${isAr() ? 'ar' : 'en'}.${todayIso()}`;
+let recsLoading = null;
+async function loadRecs(d, force) {
+  const key = recsKey(d); if (!force && (store.get(key) || recsLoading === key)) return; recsLoading = key;
+  try {
+    const res = await withTimeout(sb.functions.invoke('agents', { body: { ws: S.ws.id, skill: 'recommend', dept: d?.k || null, lang: isAr() ? 'ar' : 'en', facts: recsFacts() } }), 70000).catch(() => ({ timedOut: true }));
+    const recs = res?.data?.draft?.recs; store.set(key, Array.isArray(recs) ? recs : []); if (!Array.isArray(recs) && force) toast(res?.data?.error || 'AI didn’t answer. Try again.');
+  } finally { recsLoading = null; render(); }
+}
+function recsBlock(d) {
+  if (!S.tasks.some(t => t.assignee_id === uid() || turnIsMine(t))) return null;
+  const recs = store.get(recsKey(d));
+  if (!recs) { setTimeout(() => loadRecs(d), 0); return h('div', { class: 'agentrecs', 'data-recs': 'loading' }, h('b', { text: 'Suggestions for you' }), h('p', { class: 'note', text: 'Looking at your tasks…' })); }
+  if (!recs.length) return null;
+  const byKey = k => k && S.tasks.find(t => taskKey(t) === String(k).trim());
+  return h('div', { class: 'agentrecs', 'data-recs': String(recs.length) },
+    h('div', { class: 'agentrecs-h' }, h('b', { text: 'Suggestions for you' }), h('button', { class: 'lnk', 'data-recs-again': '1', onclick: e => { busy(e.currentTarget, '…'); loadRecs(d, true); } }, 'Refresh')),
+    h('ul', {}, recs.map(r => { const t = byKey(r.key);
+      return h('li', { dir: 'auto' }, h('span', { class: 'notr', text: r.text }), t ? h('button', { class: 'chipbtn sm notr', 'data-rec-open': taskKey(t), 'aria-label': taskKey(t), onclick: () => openTask(t.id) }, taskKey(t), ' ›') : null); })));
 }
 /* ── the card on the person's home page ── */
 const deptShort = d => d.k === 'design' && !wsDeptCfg()?.names?.design ? 'Design' : d.l.split(' /')[0];
@@ -85,6 +132,7 @@ function agentCard() {
   return h('section', { class: 'tsec agentsec', 'data-agent': ad.k },
     h('h3', {}, h('span', { class: 'tellspark', 'aria-hidden': 'true', text: '✦' }), ` Your ${deptShort(ad)} agent`),
     others.length > 1 ? h('div', { class: 'chips agentdepts', role: 'tablist' }, others.map(x => h('button', { class: 'chipbtn', role: 'tab', 'data-agent-dept': x.k, 'aria-pressed': String(x.k === ad.k), onclick: () => { agentDeptPick = x.k; render(); } }, deptShort(x)))) : null,
+    on ? recsBlock(ad) : null,
     h('div', { class: 'agentjobs' }, jobs.map(([k, j]) => h('button', { class: 'agentjob', 'data-job': k, onclick: () => on ? runAgent(k) : toast(isAdmin() ? 'Turn on AI in Settings → AI first' : 'Ask an admin to turn on AI in Settings → AI') },
       h('b', { text: j.label }), h('span', { text: j.hint })))),
     on ? h('p', { class: 'note', text: 'It writes a draft from what you can already see. Nothing is saved until you check it and press the button.' })
@@ -114,7 +162,7 @@ function runAgent(k) {
       const done = busy(write, 'Writing…'); track('agent_' + k);
       const ty = j.type ? typeByKey(j.type) : null;
       const facts = await j.facts(picked);
-      const res = await withTimeout(sb.functions.invoke('agents', { body: { ws: S.ws.id, skill: k, facts, text, sections: ty?.template || [] } }), 70000).catch(() => ({ timedOut: true })); done();
+      const res = await withTimeout(sb.functions.invoke('agents', { body: { ws: S.ws.id, skill: k, dept: agentDept()?.k || null, facts, text, sections: ty?.template || [] } }), 70000).catch(() => ({ timedOut: true })); done();
       if (res.timedOut) return toast('The AI took too long. Try again.');
       const dr = res.data?.draft; if (res.error || !dr) return toast(res.data?.error || 'AI didn’t answer. Try again.');
       showDraft(k, dr, picked, body, foot);

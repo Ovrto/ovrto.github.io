@@ -1204,6 +1204,7 @@ body:has(.sheet) .toasts{bottom:calc(88px + var(--sab))}
 .agenttask{display:flex;flex-direction:column;gap:10px}.agenttask>b{font-size:16px}
 
 .agentsec>.note{margin-top:8px}
+.agentrecs{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px}.agentrecs-h{display:flex;align-items:center;justify-content:space-between;gap:8px}.agentrecs ul{margin:8px 0 0;padding-inline-start:18px;display:flex;flex-direction:column;gap:8px}.agentrecs li{font-size:14px;line-height:1.45}.agentrecs li .chipbtn{margin-inline-start:8px;vertical-align:middle}.agentrecs .note{margin:6px 0 0}
 @media (max-width:640px){.agentjobs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--gl);gap:8px;margin:0 calc(-1*var(--gr)) 0 calc(-1*var(--gl));padding:2px var(--gr) 4px var(--gl);scrollbar-width:none}
 .agentjobs::-webkit-scrollbar{display:none}.agentjob{flex:0 0 72%;scroll-snap-align:start}}
 .wait-ov{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--bg) 45%,transparent);animation:wait-in .18s ease both;cursor:progress}
