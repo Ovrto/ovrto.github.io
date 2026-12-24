@@ -21,12 +21,12 @@ function leaveBanners() {
   }
   return out.length ? h('div', { class: 'leavebars' }, out) : null;
 }
-async function openLeave() {
+async function openLeave(pre = {}) {
   if (!V.loaded) await loadVault();
   if (V.unavailable) return toast('Leave cover is almost ready. Check back soon');
   openSheet({ title: 'Going on leave', kind: 'center', full: true, build: sh => {
     const d0 = todayIso(); let cover = null;
-    const from = h('input', { type: 'date', id: 'lvFrom', value: d0, 'aria-label': 'From' }); const to = h('input', { type: 'date', id: 'lvTo', value: d0, 'aria-label': 'To' });
+    const from = h('input', { type: 'date', id: 'lvFrom', value: pre.from || d0, 'aria-label': 'From' }); const to = h('input', { type: 'date', id: 'lvTo', value: pre.to || d0, 'aria-label': 'To' });
     const coverBtn = h('button', { class: 'btn', id: 'lvCover', type: 'button' }, 'Pick someone');
     const mine = S.tasks.filter(t => t.assignee_id === uid() && !isClosed(t)).sort(SORTS.priority);
     const myItems = V.items.filter(i => canOpenItem(i));

@@ -2,7 +2,7 @@
    Testing (QA), My code (developers) and My product (Product / PM). Same tasks and the same buttons as everywhere
    else in Ovrto, picked and ordered for the job, with the job's most used "new" buttons on top. My turn stays. */
 const HOME_OF = { qa: 'testing', backend: 'code', frontend: 'code', mobile: 'code', devops: 'code', embedded: 'code', data: 'code', product: 'product', pm: 'product', presales: 'presales' };
-const HOME_NAME = { testing: 'Testing', code: 'My code', product: 'My product', presales: 'Requests' };
+const HOME_NAME = { testing: 'Testing', get code() { return ['data', 'embedded'].includes(baseKey(myMember()?.department)) ? 'My work' : 'My code'; }, product: 'My product', presales: 'Requests' };
 const HOME_ICON = { testing: 'review', code: 'work', product: 'chart', presales: 'deal' };
 const homeKind = () => HOME_OF[baseKey(myMember()?.department)] || null;
 const typeByKey = k => S.types.find(x => x.key === k) || (k === 'bug' ? bugType() : null);

@@ -87,7 +87,7 @@ function prioGlyph(p) {
 }
 function plate(t, big) { const [pre, n] = taskKey(t).split('-'); return h('span', { class: 'plate' + (big ? ' big' : ''), 'aria-label': taskKey(t) }, h('i', { text: pre }), h('b', { text: n })); }
 function tag(label, color, cls = '') { return h('span', { class: 'tag ' + cls, style: { '--c': color || 'var(--fg2)' }, title: label, text: label }); }
-function typeChip(ty, solid) { return ty ? tag(ty.name, ty.color, solid ? 'solid' : '') : null; }
+function typeChip(ty, solid) { return ty ? tag(typeName(ty), ty.color, solid ? 'solid' : '') : null; }
 function avatar(p, opts = {}) {
   const cls = 'av' + (opts.size ? ' ' + opts.size : '') + (opts.turn ? ' turn' : '') + (!p ? ' none' : '');
   const ring = p && !opts.turn ? hashColor(p.id) : null;

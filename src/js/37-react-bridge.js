@@ -365,7 +365,7 @@ const ticketsBadge = () => (S.tickets || []).filter(k => !k.resolved_at && (hour
    postmortem with follow-up tasks. */
 Object.assign(FIELD_PAGES, {
   tests: ['qa'],
-  incidents: ['devops', 'data'],
+  incidents: ['devops'],
 });
 const RESULTS = [['pass', 'Pass'], ['fail', 'Fail'], ['blocked', 'Blocked'], ['skip', 'Skip']];
 const casesOf = pid => (S.testCases || []).filter(c => !c.archived && (c.project_id || null) === (pid || null)).sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at));
@@ -570,17 +570,20 @@ function viewApprovals() {
   const tabs = h('div', { class: 'seg' }, [['me', `For me (${lists.me.length})`], ['mine', 'My requests'], isAdmin() ? ['all', 'All'] : null].filter(Boolean).map(([k, l]) => h('button', { 'aria-pressed': String(tab === k), 'data-ap-tab': k, onclick: () => go({ v: 'approvals', tab: k }) }, l)));
   const row = a => h('button', { class: 'tkrow', 'data-ap': a.id, onclick: () => openApproval(a) },
     h('span', { class: 'apst ' + a.state, text: ASTATE[a.state] }),
-    h('span', { class: 'grow' }, h('b', { text: a.title }), h('span', { class: 'sm mute' }, ...[AKINDS.find(k => k[0] === a.kind)[1], a.amount != null ? fmtAmt(a.amount, a.currency) : null, a.qty ? `× ${a.qty}` : null, dname(prof(a.requested_by)), ago(a.created_at)].filter(Boolean).flatMap((p, i) => i ? [' · ', h('span', { text: p })] : [h('span', { text: p })]))));
+    h('span', { class: 'grow' }, h('b', { text: a.title }), h('span', { class: 'sm mute' }, ...[AKINDS.find(k => k[0] === a.kind)[1], a.start_date ? dayRange(a.start_date, a.end_date) : null, a.amount != null ? fmtAmt(a.amount, a.currency) : null, a.qty ? `× ${a.qty}` : null, dname(prof(a.requested_by)), ago(a.created_at)].filter(Boolean).flatMap((p, i) => i ? [' · ', h('span', { text: p })] : [h('span', { text: p })]))));
   return [pageHead('Approvals', h('span', {}, lists.me.length ? `${lists.me.length} waiting for you` : 'Nothing waiting for you'), h('div', { class: 'tools' }, h('button', { class: 'btn pri', 'data-new-ap': '1', onclick: () => openApproval() }, icon('plus', 16), isPhone() ? 'Ask' : 'Ask for approval'))),
     h('div', { class: 'scroll' }, h('div', { class: 'pjpage' }, tabs, list.length ? h('div', { class: 'list' }, capped(list, row, 'ap' + tab, 60))
       : emptyState(tab === 'me' ? 'NOTHING TO DECIDE' : 'NO REQUESTS', tab === 'me' ? 'Requests that need your yes or no show here.' : 'Need to buy something, claim an expense or take a day off? Ask here and see the answer in one place.', tab === 'me' ? null : { label: 'Ask for approval', fn: () => openApproval() })))];
 }
-function openApproval(a) {
+const dayRange = (a, b) => a === b || !b ? fmtDate(a) : `${fmtDate(a)} – ${fmtDate(b)}`;
+function openApproval(a, preset = {}) {
   const isNew = !a;
   openSheet({ title: isNew ? 'Ask for approval' : a.title, kind: 'right', key: 'approval', build: sh => {
     const body = h('div', { class: 'sbody' }); const foot = h('div', { class: 'sfoot' });
     if (isNew) {
-      const kind = h('select', { id: 'apKind' }, AKINDS.map(([k, l]) => h('option', { value: k }, l)));
+      const kind = h('select', { id: 'apKind' }, AKINDS.map(([k, l]) => h('option', { value: k, selected: k === preset.kind }, l)));
+      const from = h('input', { type: 'date', id: 'apFrom', value: todayIso(), 'aria-label': 'First day' }); const to = h('input', { type: 'date', id: 'apTo', value: todayIso(), 'aria-label': 'Last day' });
+      from.addEventListener('change', () => { if (!to.value || to.value < from.value) to.value = from.value; });
       const title = h('input', { type: 'text', id: 'apTitle', maxlength: '200', placeholder: 'e.g. 4 barrier motors for Marassi' });
       const details = h('textarea', { id: 'apDetails', rows: 3, maxlength: '4000', placeholder: 'Why, from where, any link' });
       const amount = h('input', { type: 'number', id: 'apAmount', min: '0', step: '0.01', inputmode: 'decimal', placeholder: 'Optional' });
@@ -590,21 +593,29 @@ function openApproval(a) {
       const who = h('select', { id: 'apWho' }, approvers().map(u => h('option', { value: u }, dname(prof(u)))));
       const go_ = h('button', { class: 'btn pri', 'data-ap-save': '1' }, 'Send request');
       go_.addEventListener('click', async () => {
-        if (!title.value.trim()) { title.focus(); return toast('Say what you need'); }
+        const off = kind.value === 'leave';
+        if (!off && !title.value.trim()) { title.focus(); return toast('Say what you need'); }
+        if (off && !(from.value && to.value && to.value >= from.value)) { to.focus(); return toast('Check the dates: the last day comes after the first'); }
         if (!who.value) return toast('Nobody can approve yet. Ask an admin to add one');
-        if (amount.value && !(Number(amount.value) >= 0)) return toast('Check the amount');
-        if (item.value && !(Number(qty.value) > 0)) { qty.focus(); return toast('How many?'); }
-        const row = { id: uuid(), workspace_id: S.ws.id, kind: kind.value, title: title.value.trim(), details: details.value.trim() || null, amount: amount.value ? Number(amount.value) : null, currency: amount.value ? cur.value.trim().toUpperCase() || null : null,
-          stock_item_id: item.value || null, qty: item.value ? Number(qty.value) : null, requested_by: uid(), approver_id: who.value, state: 'pending', created_at: nowIso() };
-        const done = busy(go_, 'Sending…'); const r = await write({ t: 'approvals', op: 'insert', row }); done();
+        if (!off && amount.value && !(Number(amount.value) >= 0)) return toast('Check the amount');
+        const buy = kind.value === 'purchase' && item.value; const amt = !off && amount.value ? Number(amount.value) : null;
+        if (buy && !(Number(qty.value) > 0)) { qty.focus(); return toast('How many?'); }
+        const row = { id: uuid(), workspace_id: S.ws.id, kind: kind.value, title: title.value.trim() || 'Time off', details: details.value.trim() || null, amount: amt, currency: amt != null ? cur.value.trim().toUpperCase() || null : null,
+          stock_item_id: buy || null, qty: buy ? Number(qty.value) : null, requested_by: uid(), approver_id: who.value, state: 'pending', created_at: nowIso() };
+        if (off) Object.assign(row, { start_date: from.value, end_date: to.value });
+        const done = busy(go_, 'Sending…'); let r = await write({ t: 'approvals', op: 'insert', row });
+        if (off && r?.error && /start_date|end_date/.test(r.error.message || '')) { delete row.start_date; delete row.end_date; row.details = [dayRange(from.value, to.value), row.details].filter(Boolean).join('\n'); r = await write({ t: 'approvals', op: 'insert', row }); } // the date columns aren't there yet
+        done();
         if (r?.error) return toast(errText(r.error));
         S.approvals = [row, ...(S.approvals || [])]; closeSheet(true); go({ v: 'approvals', tab: 'mine' }); toast(`Sent to ${first(prof(row.approver_id))}`);
       });
-      const showStock = () => { stockRow.style.display = kind.value === 'purchase' && (S.stock || []).length ? '' : 'none'; };
+      const what = h('span', { text: 'What you need' }); const days = h('div', { class: 'grid2', 'data-ap-days': '1' }, h('label', { class: 'field' }, 'First day', from), h('label', { class: 'field' }, 'Last day', to));
+      const money = h('div', { class: 'grid2' }, h('label', { class: 'field' }, 'Amount', amount), h('label', { class: 'field' }, 'Currency', cur));
+      const showStock = () => { const off = kind.value === 'leave'; stockRow.style.display = kind.value === 'purchase' && (S.stock || []).length ? '' : 'none'; money.style.display = off ? 'none' : ''; days.style.display = off ? '' : 'none';
+        what.textContent = off ? 'Reason' : 'What you need'; title.placeholder = off ? 'Optional, e.g. Family trip' : 'e.g. 4 office chairs'; details.placeholder = off ? 'Anything your manager should know' : 'Why, from where, any link'; };
       const stockRow = h('div', { class: 'grid2' }, h('label', { class: 'field' }, 'Stock item', item), h('label', { class: 'field' }, 'Quantity', qty));
       kind.addEventListener('change', showStock);
-      body.append(h('label', { class: 'field' }, 'Kind', kind), h('label', { class: 'field' }, 'What you need', title), h('label', { class: 'field' }, 'Details', details),
-        h('div', { class: 'grid2' }, h('label', { class: 'field' }, 'Amount', amount), h('label', { class: 'field' }, 'Currency', cur)), stockRow, h('label', { class: 'field' }, 'Who approves', who));
+      body.append(h('label', { class: 'field' }, 'Kind', kind), days, h('label', { class: 'field' }, what, title), h('label', { class: 'field' }, 'Details', details), money, stockRow, h('label', { class: 'field' }, 'Who approves', who));
       showStock();
       foot.append(h('button', { class: 'btn ghost', onclick: () => closeSheet() }, 'Cancel'), h('span', { class: 'sp' }), go_);
       setTimeout(() => title.focus(), 50);
@@ -614,6 +625,7 @@ function openApproval(a) {
       const it = stockOf(a.stock_item_id);
       body.append(...[h('div', { class: 'apdetail' }, h('span', { class: 'apst ' + a.state, 'data-ap-state': '1', text: ASTATE[a.state] }),
         h('p', {}, h('b', { text: AKINDS.find(k => k[0] === a.kind)[1] }), ` · asked by ${dname(prof(a.requested_by))} · ${fmtDT(a.created_at)}`),
+        a.start_date ? h('p', { class: 'apamt', 'data-ap-range': '1', text: dayRange(a.start_date, a.end_date) }) : null,
         a.amount != null ? h('p', { class: 'apamt', text: fmtAmt(a.amount, a.currency) }) : null, it ? h('p', { text: `${a.qty} × ${it.name}` }) : null,
         a.details ? h('p', { class: 'note', text: a.details }) : null,
         h('p', { class: 'sm mute', text: a.decided_at ? `${ASTATE[a.state]} by ${dname(prof(a.approver_id))} · ${fmtDT(a.decided_at)}` : `Waiting for ${dname(prof(a.approver_id))}` }),
@@ -627,6 +639,7 @@ function openApproval(a) {
       foot.append(...[
         a.state === 'pending' && a.requested_by === uid() ? h('button', { class: 'btn ghost', 'data-ap-cancel': '1', onclick: async () => { const r = await write({ t: 'approvals', op: 'update', id: a.id, patch: { state: 'canceled' } }); if (r?.error) return toast(errText(r.error)); a.state = 'canceled'; closeSheet(true); refresh(); toast('Request canceled'); } }, 'Cancel request') : null,
         a.state === 'approved' && a.kind === 'purchase' && (a.requested_by === uid() || isAdmin() || a.approver_id === uid()) ? h('button', { class: 'btn', 'data-ap-received': '1', onclick: () => receivePurchase(a) }, it ? `It arrived: add ${a.qty} to stock` : 'It arrived') : null,
+        a.state === 'approved' && a.start_date && a.requested_by === uid() && a.end_date >= todayIso() && !(S.leaves || []).some(l => l.user_id === uid() && l.start_date <= a.end_date && l.end_date >= a.start_date) ? h('button', { class: 'btn', 'data-ap-cover': '1', onclick: () => { closeSheet(true); openLeave({ from: a.start_date, to: a.end_date }); } }, 'Pick who covers you') : null,
         h('span', { class: 'sp' }),
         canDecide ? h('button', { class: 'btn ghost danger', 'data-ap-reject': '1', onclick: () => decide('rejected') }, 'Reject') : null,
         canDecide ? h('button', { class: 'btn pri', 'data-ap-approve': '1', onclick: () => decide('approved') }, 'Approve') : h('button', { class: 'btn ghost', onclick: () => closeSheet() }, 'Close')].filter(Boolean));
@@ -656,7 +669,7 @@ function viewStock() {
     h('span', { class: 'devst ' + (i.qty <= 0 ? 'faulty' : i.qty <= i.min_qty ? 'retired' : 'active') }),
     h('span', { class: 'grow' }, h('b', { text: i.name }), h('span', { class: 'sm mute', text: [i.sku, i.location, i.min_qty ? `reorder at ${i.min_qty}` : null].filter(Boolean).join(' · ') })),
     h('b', { class: 'stqty' + (i.qty <= i.min_qty && i.min_qty > 0 ? ' low' : ''), 'data-stock-qty': i.id, text: `${Number(i.qty)} ${i.unit || ''}`.trim() }));
-  return [pageHead('Stock', h('span', {}, low ? `${low} running low` : `${items.length} items`), h('div', { class: 'tools' }, h('button', { class: 'btn pri', 'data-new-stock': '1', onclick: () => openStockItem() }, icon('plus', 16), isPhone() ? 'Item' : 'Add item'))),
+  return [pageHead('Stock', h('span', {}, low ? `${low} running low` : `${items.length} items`), h('div', { class: 'tools' }, approvers().length ? h('button', { class: 'btn', 'data-ask-buy': '1', onclick: () => openApproval(null, { kind: 'purchase' }) }, 'Ask to buy') : null, h('button', { class: 'btn pri', 'data-new-stock': '1', onclick: () => openStockItem() }, icon('plus', 16), isPhone() ? 'Item' : 'Add item'))),
     h('div', { class: 'scroll' }, h('div', { class: 'pjpage' }, items.length ? h('div', { class: 'list' }, capped(items, row, 'st', 80))
       : emptyState('NO STOCK YET', 'Add the parts and materials you keep: motors, cables, cards. Then record what comes in and goes out, and Ovrto tells you when to reorder.', { label: 'Add item', fn: () => openStockItem() })))];
 }

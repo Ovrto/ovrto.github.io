@@ -130,7 +130,8 @@ function openCreate(opts = {}) {
     };
     createBtn.addEventListener('click', submit);
     createBtn.disabled = !st.title;
-    body.append(types, title, aiRow, sentenceBox, hints, details);
+    const buyer = !opts.parent && approvers().length && myDepts().some(d => (BASE_DEPTS.find(b => b.k === baseKey(d.k)) || {}).g === 'Hardware' && baseKey(d.k) !== 'support');
+    body.append(...[types, title, aiRow, sentenceBox, hints, details, buyer ? h('button', { class: 'lnk sm', type: 'button', 'data-create-buy': '1', style: { alignSelf: 'flex-start' }, onclick: () => { closeSheet(true); openApproval(null, { kind: 'purchase' }); } }, 'Need to buy something? Ask for approval') : null].filter(Boolean));
     sh.append(body, h('div', { class: 'sfoot' }, h('span', { class: 'sm mute', text: isPhone() ? 'Only the title is required' : 'Tip: type @ to assign someone · Enter to create' }), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => closeSheet() }, 'Cancel'), createBtn));
     drawAll(); setTimeout(() => title.focus(), 60);
     if (opts.draft) { applyDraft(st, opts.draft, title); drawAll(); showAiNote(); createBtn.disabled = !parse().clean; }

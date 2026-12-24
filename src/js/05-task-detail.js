@@ -115,7 +115,7 @@ function sentenceFields(t) { const off = !techPerson(); return S.fields.filter(f
 function sentence(t) {
   const ty = tyOf(t.type_id); const parts = [];
   const w = (label, onclick, empty, tourId) => h('button', { class: 'w' + (empty ? ' blank' : ''), onclick, 'data-tour': tourId || null }, label);
-  parts.push(w(ty?.name || 'Type', e => pickType(e.currentTarget, t), false, 'sentence'));
+  parts.push(w(typeName(ty) || 'Type', e => pickType(e.currentTarget, t), false, 'sentence'));
   let usedFor = false, usedIn = false;
   for (const f of sentenceFields(t)) {
     const txt = fieldText(t, f); const word = f.kind === 'select' && !usedFor ? (usedFor = true, 'for') : f.kind === 'multi' && !usedIn ? (usedIn = true, 'in') : f.name.toLowerCase();
@@ -274,7 +274,7 @@ function fieldsPanel(t) {
   const pick = (txt, fn, empty, extra) => h('button', { class: 'pick' + (empty ? ' blank' : ''), onclick: fn }, extra || null, h('span', { text: txt }));
   const st = stOf(t.status_id);
   row('Status', pick(st?.name || '—', e => pickStatus(e.currentTarget, t), false, stIcon(st)));
-  row('Type', pick(tyOf(t.type_id)?.name || '—', e => pickType(e.currentTarget, t)));
+  row('Type', pick(typeName(tyOf(t.type_id)) || '—', e => pickType(e.currentTarget, t)));
   row(devLabel(), pick(t.assignee_id ? dname(prof(t.assignee_id)) : 'Unassigned', e => pickPerson(e.currentTarget, t.assignee_id, v => patchTask(t.id, { assignee_id: v }, { toast: v ? `${first(prof(v))}’s on it` : 'Developer cleared' })), !t.assignee_id, avatar(prof(t.assignee_id), { size: 'xs' })));
   row('Reviewer', pick(t.reviewer_id ? dname(prof(t.reviewer_id)) : 'Workspace default', e => pickPerson(e.currentTarget, t.reviewer_id, v => patchTask(t.id, { reviewer_id: v }, { toast: 'Reviewer updated' })), !t.reviewer_id, avatar(prof(t.reviewer_id), { size: 'xs' })));
   row('Priority', pick(prioName(t.priority || 0), e => pickPriority(e.currentTarget, t), !t.priority, prioGlyph(t.priority || 0)));

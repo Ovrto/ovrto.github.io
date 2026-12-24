@@ -294,7 +294,7 @@ function projectWork(p) {
   const row = t => { const who = prof(t.assignee_id); const late = t.due_date && t.due_date < today && !isClosed(t);
     return h('button', { class: 'pjrow pjtask', 'data-task': t.id, onclick: () => openTask(t.id) }, stIcon(stOf(t.status_id)),
       h('span', { class: 'grow' }, h('b', { text: shortTitle(t.title, p.name) }),
-        h('span', { class: 'sm mute' }, [taskKey(t), isBug(t) ? 'Bug' : tyOf(t.type_id)?.name, t.due_date ? (late ? null : 'due ' + fmtDate(t.due_date)) : null].filter(Boolean).join(' · '), late ? h('span', { class: 'pjalert', text: ' · Late' }) : null),
+        h('span', { class: 'sm mute' }, [taskKey(t), isBug(t) ? (plainOnly() ? 'Problem' : 'Bug') : tyOf(t.type_id)?.name, t.due_date ? (late ? null : 'due ' + fmtDate(t.due_date)) : null].filter(Boolean).join(' · '), late ? h('span', { class: 'pjalert', text: ' · Late' }) : null),
         t.stopped?.text && !isClosed(t) ? h('span', { class: 'sm stopline', text: '↳ ' + t.stopped.text }) : null),
       who ? h('span', { class: 'pjwho' }, avatar(who, { size: 'xs' }), h('span', { class: 'sm', text: first(who) })) : h('span', { class: 'sm mute pjwho', text: 'Nobody' })); };
   const out = groups.filter(g => g[1].length).map(([n, l]) => h('section', {}, h('h2', {}, n, h('span', { class: 'ct', text: String(l.length) })), h('div', { class: 'pjlist' }, l.map(row))));

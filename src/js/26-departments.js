@@ -4,24 +4,24 @@
    and which pages sit at the top of More. An admin picks it in the invite; if nobody did, Ovrto asks on first sign-in.
    areas: words matched against the options of the workspace's Area field. */
 const BASE_DEPTS = [
-  { k: 'backend', g: 'Software', l: 'Backend development', home: 'home', areas: ['backend', 'api', 'server', 'database'], pins: ['work', 'bugs', 'vault'], hide: ['deals', 'clients', 'company', 'all'], types: ['feature', 'bug', 'improvement', 'chore', 'task'] },
-  { k: 'frontend', g: 'Software', l: 'Frontend / web', home: 'home', areas: ['dashboard', 'portal', 'web', 'frontend', 'website'], pins: ['work', 'bugs', 'vault'], hide: ['deals', 'clients', 'company', 'all'], types: ['feature', 'bug', 'improvement', 'chore', 'task'] },
-  { k: 'mobile', g: 'Software', l: 'Mobile apps', home: 'home', areas: ['mobile', 'app', 'ios', 'android'], pins: ['work', 'bugs', 'vault'], hide: ['deals', 'clients', 'company', 'all'], types: ['feature', 'bug', 'improvement', 'chore', 'task'] },
-  { k: 'qa', g: 'Software', l: 'QA / testing', home: 'home', areas: [], pins: ['review', 'tests', 'bugs', 'projects', 'vault'], hide: ['deals', 'company', 'clients', 'sprint', 'all'], types: ['testrun', 'testcase', 'bug', 'task'] },
+  { k: 'backend', g: 'Software', l: 'Backend development', home: 'home', areas: ['backend', 'api', 'server', 'database'], pins: ['work', 'bugs'], hide: ['deals', 'clients', 'company', 'all'], types: ['feature', 'bug', 'improvement', 'chore', 'task'] },
+  { k: 'frontend', g: 'Software', l: 'Frontend / web', home: 'home', areas: ['dashboard', 'portal', 'web', 'frontend', 'website'], pins: ['work', 'bugs'], hide: ['deals', 'clients', 'company', 'all'], types: ['feature', 'bug', 'improvement', 'chore', 'task'] },
+  { k: 'mobile', g: 'Software', l: 'Mobile apps', home: 'home', areas: ['mobile', 'app', 'ios', 'android'], pins: ['work', 'bugs'], hide: ['deals', 'clients', 'company', 'all'], types: ['feature', 'bug', 'improvement', 'chore', 'task'] },
+  { k: 'qa', g: 'Software', l: 'QA / testing', home: 'home', areas: [], pins: ['review', 'tests', 'bugs', 'projects'], hide: ['deals', 'company', 'clients', 'sprint', 'all'], types: ['testrun', 'testcase', 'bug', 'task'] },
   { k: 'design', g: 'Software', l: 'UI / UX design', home: 'myturn', areas: ['design', 'ui', 'ux'], pins: ['work', 'projects'], hide: ['bugs', 'vault', 'deals', 'company', 'clients', 'all'], types: ['task', 'feature', 'improvement'] },
   { k: 'devops', g: 'Software', l: 'DevOps / infrastructure', home: 'home', areas: ['devops', 'infra', 'server', 'security', 'cloud'], pins: ['incidents', 'work', 'bugs', 'vault'], hide: ['deals', 'clients', 'company', 'all'], types: ['chore', 'bug', 'task', 'improvement'] },
   { k: 'data', g: 'Software', l: 'Data / AI', home: 'home', areas: ['data', 'ai', 'analytics', 'report'], pins: ['work', 'insights'], hide: ['deals', 'vault', 'company', 'bugs', 'clients', 'all'], types: ['task', 'feature', 'improvement'] },
   { k: 'hardware', g: 'Hardware', l: 'Hardware engineering', home: 'myturn', areas: ['gates', 'hardware', 'device', 'signage', 'parking'], pins: ['work', 'bugs', 'projects'], hide: ['sprint', 'deals', 'company', 'clients', 'vault', 'all'], types: ['task', 'bug', 'issue', 'chore'] },
-  { k: 'embedded', g: 'Hardware', l: 'Embedded / firmware', home: 'home', areas: ['gates', 'firmware', 'embedded', 'device'], pins: ['work', 'bugs', 'vault'], hide: ['deals', 'clients', 'company', 'sprint', 'all'], types: ['task', 'bug', 'improvement', 'chore'] },
-  { k: 'hwlead', g: 'Hardware', l: 'Head of hardware / CTO', home: 'company', areas: ['gates', 'hardware', 'device', 'firmware', 'installation'], pins: ['company', 'visits', 'devices', 'projects', 'work'], hide: ['sprint', 'all', 'review'], types: ['task', 'issue', 'survey', 'bug'] },
-  { k: 'field', g: 'Hardware', l: 'Installation & field', home: 'myturn', areas: ['gates', 'installation', 'site', 'field'], pins: ['visits', 'devices', 'work', 'vault'], hide: ['sprint', 'review', 'insights', 'all', 'deals', 'company', 'bugs', 'clients', 'projects'], types: ['task', 'survey', 'issue', 'followup'] },
-  { k: 'support', g: 'Hardware', l: 'Technical support', home: 'bugs', areas: [], pins: ['tickets', 'bugs', 'devices'], hide: ['sprint', 'deals', 'company', 'review', 'all'], types: ['bug', 'issue', 'followup', 'task'] },
-  { k: 'product', g: 'Business', l: 'Product / PM', home: 'home', areas: [], pins: ['company', 'projects', 'insights', 'clients'], hide: ['vault', 'all'], types: ['feature', 'brd', 'improvement', 'bug', 'task'] },
-  { k: 'pm', g: 'Business', l: 'Project management', home: 'home', areas: [], pins: ['projects', 'clients', 'insights'], hide: ['bugs', 'vault', 'sprint', 'all'], types: ['task', 'followup', 'brd', 'issue'] },
+  { k: 'embedded', g: 'Hardware', l: 'Embedded / firmware', home: 'home', areas: ['gates', 'firmware', 'embedded', 'device'], pins: ['work', 'bugs'], hide: ['deals', 'clients', 'company', 'sprint', 'all'], types: ['task', 'bug', 'improvement', 'chore'] },
+  { k: 'hwlead', g: 'Hardware', l: 'Head of hardware / CTO', home: 'company', areas: ['gates', 'hardware', 'device', 'firmware', 'installation'], pins: ['company', 'visits', 'devices', 'approvals', 'projects', 'work'], hide: ['sprint', 'all', 'review'], types: ['task', 'issue', 'survey', 'bug'] },
+  { k: 'field', g: 'Hardware', l: 'Installation & field', home: 'myturn', areas: ['gates', 'installation', 'site', 'field'], pins: ['visits', 'devices', 'work'], hide: ['sprint', 'review', 'insights', 'all', 'deals', 'company', 'bugs', 'clients', 'projects'], types: ['task', 'survey', 'issue', 'followup'] },
+  { k: 'support', g: 'Hardware', l: 'Technical support', home: 'tickets', areas: [], pins: ['tickets', 'bugs', 'devices'], hide: ['sprint', 'deals', 'company', 'review', 'all'], types: ['bug', 'issue', 'followup', 'task'] },
+  { k: 'product', g: 'Business', l: 'Product / PM', home: 'home', areas: [], pins: ['work', 'company', 'projects', 'insights', 'clients'], hide: ['vault', 'all'], types: ['feature', 'brd', 'improvement', 'bug', 'task'] },
+  { k: 'pm', g: 'Business', l: 'Project management', home: 'home', areas: [], pins: ['work', 'projects', 'clients', 'insights'], hide: ['bugs', 'vault', 'sprint', 'all'], types: ['task', 'followup', 'brd', 'issue'] },
   { k: 'management', g: 'Business', l: 'Management', home: 'company', areas: [], pins: ['company', 'projects', 'insights', 'approvals'], hide: ['sprint', 'bugs', 'review', 'vault', 'all'], types: ['task', 'followup', 'issue'] },
   { k: 'sales', g: 'Business', l: 'Sales', home: 'deals', areas: [], pins: ['deals', 'clients', 'projects'], hide: ['bugs', 'sprint', 'review', 'vault', 'company'], types: ['followup', 'task', 'demo'] },
   { k: 'presales', g: 'Business', l: 'Pre-sales', home: 'home', areas: [], pins: ['deals', 'projects', 'clients'], hide: ['sprint', 'bugs', 'company', 'review', 'vault', 'all'], types: ['proposal', 'demo', 'survey', 'followup'] },
-  { k: 'success', g: 'Business', l: 'Customer success / accounts', home: 'myturn', areas: [], pins: ['clients', 'bugs', 'projects'], hide: ['sprint', 'review', 'company', 'vault', 'all'], types: ['followup', 'issue', 'bug', 'task'] },
+  { k: 'success', g: 'Business', l: 'Customer success / accounts', home: 'myturn', areas: [], pins: ['clients', 'work', 'projects', 'bugs'], hide: ['sprint', 'review', 'company', 'vault', 'all'], types: ['followup', 'issue', 'bug', 'task'] },
   { k: 'marketing', g: 'Business', l: 'Marketing', home: 'myturn', areas: [], pins: ['projects', 'work'], hide: ['bugs', 'sprint', 'review', 'vault', 'clients', 'deals'], types: ['task', 'followup'] },
   { k: 'finance', g: 'Business', l: 'Finance & accounts', home: 'company', areas: [], pins: ['company', 'approvals', 'projects', 'work'], hide: ['bugs', 'sprint', 'review', 'vault', 'clients'], types: ['task', 'followup', 'issue'] },
   { k: 'operations', g: 'Business', l: 'Operations & procurement', home: 'myturn', areas: [], pins: ['approvals', 'stock', 'projects', 'work'], hide: ['bugs', 'sprint', 'review', 'deals', 'company', 'clients', 'vault'], types: ['task', 'followup', 'issue'] },
@@ -54,7 +54,10 @@ const businessOnly = ds => ds.every(d => (BASE_DEPTS.find(b => b.k === baseKey(d
 const officeOnly = () => { const ds = myDepts(); return !isAdmin() && !!ds.length && !smallTeam() && OFFICE.includes(baseKey(ds[0].k)) && businessOnly(ds); };
 /* engineers: someone with a software or hardware job (or no department yet) */
 const techPerson = () => { const ds = myDepts(); return !ds.length || smallTeam() || isAdmin() || ds.some(d => ['Software', 'Hardware'].includes((BASE_DEPTS.find(b => b.k === baseKey(d.k)) || {}).g)); };
-const softwarePerson = () => { const ds = myDepts(); return !ds.length || smallTeam() || isAdmin() || ds.some(d => (BASE_DEPTS.find(b => b.k === baseKey(d.k)) || {}).g === 'Software' || ['pm', 'product'].includes(baseKey(d.k))); };
+/* the words (developer, sprint) follow the main job, whatever else the person also does */
+const softwarePerson = () => { const ds = myDepts(); return !ds.length || smallTeam() || isAdmin() || ds.slice(0, 1).some(d => (BASE_DEPTS.find(b => b.k === baseKey(d.k)) || {}).g === 'Software' || ['pm', 'product'].includes(baseKey(d.k))); };
+/* a type's name in this person's words: people outside software read “Problem”, not “Bug” */
+const typeName = ty => ty?.is_bug && plainOnly() ? 'Problem' : ty?.name || '';
 /* plus management: plain words (no developer, sprint or area) while still seeing the whole company's work */
 const plainOnly = () => { const ds = myDepts(); return !isAdmin() && !!ds.length && !smallTeam() && [...OFFICE, 'management'].includes(baseKey(ds[0].k)) && businessOnly(ds); };
 const deptPeople = () => { const ks = myDepts().map(d => baseKey(d.k)); return new Set(S.members.filter(m => inDept(m, ...ks)).map(m => m.user_id)); };
@@ -125,7 +128,7 @@ function openDeptPicker({ forUser = uid(), first = false } = {}) {
         if (!res?.error) res = await sb.rpc('set_my_extra_departments', { ws: S.ws.id, depts: ex });
       } else res = await sb.from('workspace_members').update({ department: val, extra_departments: ex }).eq('workspace_id', S.ws.id).eq('user_id', forUser).select();
       done(); if (res.error) return toast(errText(res.error));
-      const was = m.department; m.department = val; m.extra_departments = ex; closeSheet(true);
+      const was = m.department; m.department = val; m.extra_departments = ex; closeSheet(true); loadTable('task_types').then(refresh).catch(() => {}); // the new job's task types are ready
       if (self) {
         const d = deptOf(val);
         if (was !== val) { store.set(homedKey(), true); if ((S.prefs.default_view || 'myturn') === 'myturn' && deptHome(d) !== 'myturn') savePrefs({ default_view: deptHome(d) }); go({ v: deptHome(d) }); }
@@ -166,7 +169,7 @@ function deptPins() { const ds = myDepts(); if (!ds.length) return []; const p =
    "waiting on someone" keeps working across teams). "Show all pages" brings them back, per person. */
 const allPagesKey = () => 'deptAll.' + (S.ws?.id || '') + '.' + uid();
 const showAllPages = () => !!store.get(allPagesKey(), false);
-const pageHidden = v => { if (typeof FIELD_PAGES !== 'undefined' && FIELD_PAGES[v]) return fieldPageHidden(v); if (v === 'all' && officeOnly() && !showAllPages()) return true; const ds = myDepts(); return !!(ds.length && !smallTeam() && ds.every(d => (d.hide || []).includes(v)) && !showAllPages() && !(v === 'review' && reviewCount())); };
+const pageHidden = v => { if (typeof FIELD_PAGES !== 'undefined' && FIELD_PAGES[v]) return fieldPageHidden(v); if (v === 'all' && officeOnly() && !showAllPages()) return true; const ds = myDepts(); return !!(ds.length && !smallTeam() && (['review', 'sprint'].includes(v) ? ds.slice(0, 1) : ds).every(d => (d.hide || []).includes(v)) && !showAllPages() && !(v === 'review' && reviewCount())); };
 const hasHiddenPages = () => { const ds = myDepts(); return !!ds.length && !smallTeam() && (ds[0].hide || []).some(v => ds.every(d => (d.hide || []).includes(v))); };
 function toggleAllPages() { const on = !showAllPages(); store.set(allPagesKey(), on); render(); toast(on ? 'Showing all pages' : 'Showing your department’s pages'); }
 /* task types: the department's own first, the rest one tap away */
@@ -209,7 +212,7 @@ function openDeptSetup({ first = false } = {}) {
     const save = h('button', { class: 'btn pri', 'data-ds-save': '1' }, first ? 'Done' : 'Save');
     save.addEventListener('click', async () => {
       const cfg = Object.assign({}, c, { small: st.small, on: BASE_DEPTS.map(d => d.k).filter(k => st.on.has(k)), names: st.names, custom: st.custom, members_add: st.membersAdd });
-      const done = busy(save, 'Saving…'); const ok = await saveWs({ departments: cfg }, 'Departments saved'); done();
+      const done = busy(save, 'Saving…'); const ok = await saveWs({ departments: cfg }, 'Departments saved'); done(); if (ok !== false) loadTable('task_types').then(refresh).catch(() => {});
       if (ok === false) return; closeSheet(true); render();
     });
     sh.append(body, h('div', { class: 'sfoot' }, first ? h('button', { class: 'btn ghost', onclick: () => closeSheet() }, 'Later') : h('button', { class: 'btn ghost', onclick: () => closeSheet() }, 'Cancel'), h('span', { class: 'sp' }), save));

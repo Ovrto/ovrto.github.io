@@ -66,7 +66,7 @@ function renderSide() {
         ['tickets', navItem({ v: 'tickets' }, 'Tickets', icon('headset'), ticketsBadge())],
         ['tests', navItem({ v: 'tests' }, 'Test library', icon('review'))],
         ['incidents', navItem({ v: 'incidents' }, 'Incidents', icon('bell'), incidentsBadge())],
-        ['approvals', approvalsBadge() || inDept(myMember(), 'management', 'finance', 'operations', 'hr') ? navItem({ v: 'approvals' }, 'Approvals', icon('check'), approvalsBadge()) : null],
+        ['approvals', navItem({ v: 'approvals' }, 'Approvals', icon('check'), approvalsBadge())], // everyone can ask to buy or for time off; unless it's their job it sits under More
         ['stock', navItem({ v: 'stock' }, 'Stock', icon('folder'), (S.stock || []).filter(i => i.min_qty > 0 && i.qty <= i.min_qty).length || null)],
         ['devices', navItem({ v: 'devices' }, 'Devices', icon('wifi'), (S.devices || []).filter(d => d.state === 'faulty').length || null)],
         ['projects', navItem({ v: 'projects' }, 'Projects', icon('folder'))],
@@ -556,7 +556,11 @@ function viewMyTurn() {
     h('span', { text: stale.length === 1 ? `${stale[0].full_name || stale[0].email} hasn’t joined yet and the invite expired.` : `${stale.length} people haven’t joined yet and their invites expired.` }),
     h('button', { class: 'btn sm pri', onclick: () => stale.length === 1 ? resendInvite(stale[0], render) : openSettings('workspace', 'invites') }, icon('whatsapp', 14), 'Resend'),
     h('button', { class: 'x', 'aria-label': 'Hide', onclick: () => { store.set(staleKey, true); render(); } }, icon('x', 14))) : null;
-  const top = [hero, stats, tellBar(), agentCard(), leaveBanners(), waitingSection(), lonely, staleNote];
+  /* Company is this job's page, but only the owner decides who sees money: say so instead of just missing it */
+  const needMoney = !isAdmin() && !canSeeSomeMoney() && myDept()?.home === 'company' && S.ws.owner_id && S.ws.owner_id !== uid() && S.ws.owner_id && !store.get('moneyHint.' + S.ws.id + uid(), false);
+  const moneyNote = needMoney ? h('div', { class: 'info invite-nudge', role: 'note', 'data-money-hint': '1' }, h('span', { class: 'grow', text: `Contracts and payments aren’t open for you yet. ${first(prof(S.ws.owner_id)) || 'The owner'} can turn them on.` }),
+    h('button', { class: 'btn sm', onclick: () => openDm(S.ws.owner_id) }, 'Send a message'), h('button', { class: 'x', 'aria-label': 'Hide', onclick: () => { store.set('moneyHint.' + S.ws.id + uid(), true); render(); } }, icon('x', 14))) : null;
+  const top = [hero, stats, moneyNote, tellBar(), agentCard(), leaveBanners(), waitingSection(), lonely, staleNote];
   if (!S.tasks.length) return [h('div', { class: 'scroll turnpage' }, ...top, h('div', { 'data-tour': 'turn-now' }, emptyState('0 TASKS', 'Clear ground. Add the first task.', { label: 'New task', fn: () => openCreate() }, { label: 'Import from a file', fn: () => openImport() })))];
   return [h('div', { class: 'scroll turnpage' }, ...top,
     now.length ? sec('Your tasks', now, 'turn-now') : h('div', { 'data-tour': 'turn-now' }, emptyState('YOUR MOVE · 0', 'No tasks of yours right now.', { label: 'See the board', fn: () => go({ v: 'work' }) })),
