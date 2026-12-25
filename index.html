@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KzMwe8jvp2JuIli/BEPmIUhLpDVrzvw0YlPAtu/SBYg=' 'sha256-XdVllEJUUlY2mpnvkJOutvZqFFdAOpa9N/wxN6Bu9/U=' 'sha256-kmwJAGG+JeIBW+iGOnRL1gk0UnQV8LFXE/R5iIftOks=' https://cdn.jsdelivr.net https://8x8.vc; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; media-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; connect-src 'self' https://epictdzctjgbsctobejh.supabase.co wss://epictdzctjgbsctobejh.supabase.co https://cdn.jsdelivr.net https://api.languagetool.org; frame-src https://8x8.vc https://*.8x8.vc; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KzMwe8jvp2JuIli/BEPmIUhLpDVrzvw0YlPAtu/SBYg=' 'sha256-XdVllEJUUlY2mpnvkJOutvZqFFdAOpa9N/wxN6Bu9/U=' 'sha256-x2x9tLraf+F16L3aSZkIcRwvzcF/6Rclao+sYSnqGSY=' https://cdn.jsdelivr.net https://8x8.vc; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; media-src 'self' data: blob: https://epictdzctjgbsctobejh.supabase.co https://*.supabase.co; connect-src 'self' https://epictdzctjgbsctobejh.supabase.co wss://epictdzctjgbsctobejh.supabase.co https://cdn.jsdelivr.net https://api.languagetool.org; frame-src https://8x8.vc https://*.8x8.vc; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="ovrto-build" content="992b7fa50674">
+<meta name="ovrto-build" content="c93db676eb71">
 <title>Ovrto</title>
 <meta name="description" content="Over to you. Every task shows whose turn it is.">
 <meta name="theme-color" content="#0D0D0F">
@@ -3820,10 +3820,10 @@ function openCreate(opts = {}) {
     aiBtn.addEventListener('click', () => { const text = [title.value, ...Object.values(st.secs)].filter(x => String(x || '').trim()).join('\n'); if (!text.trim()) { title.focus(); return toast('Type a few words first (any language), or tap Speak'); } runDraft({ text }, aiBtn); });
     const aiRow = h('div', { class: 'ai-row' }, micBtn, aiBtn, aiNote);
     const typeChip = ty => h('button', { class: 'fchip' + (st.type_id === ty.id ? ' on' : ''), role: 'radio', 'aria-checked': String(st.type_id === ty.id), style: st.type_id === ty.id ? { borderColor: ty.color, background: `color-mix(in srgb,${ty.color} 14%,var(--surface))` } : null, onclick: () => { st.type_id = ty.id; drawAll(); title.focus(); } }, h('span', { class: 'swatch', style: { width: '10px', height: '10px', background: ty.color, border: '0' } }), ty.name);
-    let moreTypes = false; /* the department's own types first; the rest one tap away */
+    let moreTypes = false; /* the department's own types first; the rest one tap away. Once all types are open, a picked chip stays where it is (it used to jump into the first row and shift every chip under the mouse) */
     const drawTypes = () => {
       const keys = deptTypeKeys().filter(k => S.types.some(x => x.key === k)); const rank = x => keys.indexOf(x.key);
-      const mine = keys.length ? S.types.filter(x => keys.includes(x.key) || x.id === st.type_id).sort((a, b) => (rank(a) < 0 ? 99 : rank(a)) - (rank(b) < 0 ? 99 : rank(b))) : S.types;
+      const mine = keys.length ? S.types.filter(x => keys.includes(x.key) || (!moreTypes && x.id === st.type_id)).sort((a, b) => (rank(a) < 0 ? 99 : rank(a)) - (rank(b) < 0 ? 99 : rank(b))) : S.types;
       const rest = S.types.filter(x => !mine.includes(x));
       types.replaceChildren(...mine.map(typeChip), ...(!rest.length || officeOnly() ? [] : moreTypes ? rest.map(typeChip)
         : [h('button', { class: 'fchip moretypes', type: 'button', onclick: () => { moreTypes = true; drawTypes(); } }, `More types (${rest.length})`)]));
@@ -4844,7 +4844,7 @@ addEventListener('online', () => { if (S.ws) { flushOutbox(); setupRealtime(); c
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkUpdate(); if (S.ws) { flushOutbox(); setupRealtime(); catchUp(); } } });
 
 /* a new version was uploaded: phones (and apps saved to the home screen) pick it up by themselves */
-const BUILD = '992b7fa50674';
+const BUILD = 'c93db676eb71';
 let updLast = 0, updShown = false;
 async function checkUpdate(force) {
   if (!force && Date.now() - updLast < 60000) return; updLast = Date.now();

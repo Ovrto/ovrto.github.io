@@ -33,10 +33,10 @@ function openCreate(opts = {}) {
     aiBtn.addEventListener('click', () => { const text = [title.value, ...Object.values(st.secs)].filter(x => String(x || '').trim()).join('\n'); if (!text.trim()) { title.focus(); return toast('Type a few words first (any language), or tap Speak'); } runDraft({ text }, aiBtn); });
     const aiRow = h('div', { class: 'ai-row' }, micBtn, aiBtn, aiNote);
     const typeChip = ty => h('button', { class: 'fchip' + (st.type_id === ty.id ? ' on' : ''), role: 'radio', 'aria-checked': String(st.type_id === ty.id), style: st.type_id === ty.id ? { borderColor: ty.color, background: `color-mix(in srgb,${ty.color} 14%,var(--surface))` } : null, onclick: () => { st.type_id = ty.id; drawAll(); title.focus(); } }, h('span', { class: 'swatch', style: { width: '10px', height: '10px', background: ty.color, border: '0' } }), ty.name);
-    let moreTypes = false; /* the department's own types first; the rest one tap away */
+    let moreTypes = false; /* the department's own types first; the rest one tap away. Once all types are open, a picked chip stays where it is (it used to jump into the first row and shift every chip under the mouse) */
     const drawTypes = () => {
       const keys = deptTypeKeys().filter(k => S.types.some(x => x.key === k)); const rank = x => keys.indexOf(x.key);
-      const mine = keys.length ? S.types.filter(x => keys.includes(x.key) || x.id === st.type_id).sort((a, b) => (rank(a) < 0 ? 99 : rank(a)) - (rank(b) < 0 ? 99 : rank(b))) : S.types;
+      const mine = keys.length ? S.types.filter(x => keys.includes(x.key) || (!moreTypes && x.id === st.type_id)).sort((a, b) => (rank(a) < 0 ? 99 : rank(a)) - (rank(b) < 0 ? 99 : rank(b))) : S.types;
       const rest = S.types.filter(x => !mine.includes(x));
       types.replaceChildren(...mine.map(typeChip), ...(!rest.length || officeOnly() ? [] : moreTypes ? rest.map(typeChip)
         : [h('button', { class: 'fchip moretypes', type: 'button', onclick: () => { moreTypes = true; drawTypes(); } }, `More types (${rest.length})`)]));
