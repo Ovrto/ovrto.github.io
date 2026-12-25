@@ -37,8 +37,10 @@ export const TITLES = [
   ['management', 'operations', 'COO'], ['management', 'sales', 'Commercial & Contracts Lead'],
   ['hr', 'management', 'HR Manager'], ['hr', 'finance', 'Payroll & Compensation Specialist'], ['hr', 'operations', 'HR & Office Administrator'],
 ];
+const GENERAL = ['Senior Colleague', 'You have 10+ years of experience across delivery, operations and teamwork in growing companies. You make work clear, small and owned: one next step, one owner, one date, and you flag what is blocking.'];
 export function expertFor(main, also = []) {
-  const base = EXPERTS[main] ? main : 'operations';
+  if (!EXPERTS[main]) { const known = also.filter(x => EXPERTS[x]); if (!known.length) return { title: GENERAL[0], how: GENERAL[1], also: [] }; main = known[0]; also = known.slice(1); } // no job picked yet: a general senior colleague
+  const base = main;
   const t = TITLES.find(([m, x]) => m === base && also.includes(x));
   const [title, how] = EXPERTS[base];
   const extra = also.filter(x => EXPERTS[x] && x !== base && !(t && t[1] === x));
