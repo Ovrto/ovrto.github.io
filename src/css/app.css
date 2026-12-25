@@ -459,7 +459,7 @@ textarea{resize:vertical;line-height:1.55}
 /* the logo in motion: letters rise, the t's cross becomes an arrow and passes it on to the o */
 .wm-anim,.mark-anim{display:block;width:100%;height:auto;overflow:visible}
 .wm-anim .wm-l path,.mark-anim .mk-t path{fill:currentColor}
-.wm-anim .wm-x,.wm-anim .wm-o path,.wm-anim .wm-dot,.mark-anim .mk-x{fill:var(--accent)}
+.wm-anim .wm-x,.wm-anim .wm-dot,.mark-anim .mk-x{fill:var(--brand-arrow)}.wm-anim .wm-o path{fill:currentColor}
 .wm-anim .wm-ring{fill:none;stroke:var(--accent);stroke-width:18px;opacity:0}
 .wm-anim>*,.mark-anim .mk-t,.mark-anim .mk-x,.mark-anim .mk-chev{transform-box:fill-box;transform-origin:center}
 .wm-anim .wm-x,.mark-anim .mk-x{transform-origin:left center}
@@ -776,9 +776,9 @@ kbd{border-radius:5px;border-bottom-width:1px}
 .prow .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .av .b{font:600 9px/1 var(--ui);letter-spacing:.02em}
 .board{scroll-padding-inline:var(--gl)}
-.brand svg,.wordmark,.cp-brand{color:var(--accent-ink,#2A44B0)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .brand svg,:root:not([data-theme="light"]) .wordmark,:root:not([data-theme="light"]) .cp-brand{color:#8FA3FF}}
-:root[data-theme="dark"] .brand svg,:root[data-theme="dark"] .wordmark,:root[data-theme="dark"] .cp-brand{color:#8FA3FF}
+:root{--brand-arrow:#8FA3FF}.brand svg,.wordmark,.cp-brand{color:#0D0D0F}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .brand svg,:root:not([data-theme="light"]) .wordmark,:root:not([data-theme="light"]) .cp-brand{color:#F4F4F2}}
+:root[data-theme="dark"] .brand svg,:root[data-theme="dark"] .wordmark,:root[data-theme="dark"] .cp-brand{color:#F4F4F2}
 .pw-wrap{position:relative;display:block;min-width:0}
 [style*="display: flex"]>.pw-wrap{flex:1 1 180px}
 .pw-wrap input{width:100%;padding-inline-end:44px}
@@ -1417,3 +1417,5 @@ input[type=date]::-webkit-date-and-time-value{text-align:start}
 .clash-b{display:flex;gap:8px;justify-content:flex-end}
 
 .claudepanel .claudesteps{margin:8px 0 12px;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}.claudepanel code{font-size:12.5px;word-break:break-all;background:var(--surface2,rgba(0,0,0,.05));padding:2px 6px;border-radius:6px;direction:ltr;unicode-bidi:isolate}
+
+.agentrecs li .recdo{margin-inline-start:8px;margin-top:6px;min-height:36px}.agentrecs li.recdone>span:first-child{opacity:.6}.recask{margin:8px 0 0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px}

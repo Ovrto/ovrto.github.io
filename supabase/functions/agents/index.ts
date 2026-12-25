@@ -90,7 +90,16 @@ async function agent(req, payload, env, f, rest, cfg) {
   const kind = AGENT_SKILLS[skill][0]; const s = (v, n) => String(v ?? '').slice(0, n);
   if (kind === 'text') return json({ draft: { kind, text: s(d.text, 6000) } });
   if (kind === 'items') return json({ draft: { kind, items: (Array.isArray(d.items) ? d.items : []).map(x => s(x, 200)).filter(Boolean).slice(0, 25) } });
-  if (kind === 'recs') return json({ draft: { kind, recs: (Array.isArray(d.recs) ? d.recs : []).map(x => ({ text: s(x?.text, 400), key: s(x?.key, 20) })).filter(x => x.text).slice(0, 5) } });
+  if (kind === 'recs') {
+    // one-tap actions only from a closed list; the app checks each again against the task and the person's rights before showing it
+    const act = a => { if (!a || typeof a !== 'object') return undefined; const key = s(a.key, 20); if (!key) return undefined;
+      if (a.do === 'next' && a.move) return { do: 'next', key, move: s(a.move, 40) };
+      if (a.do === 'split' && Array.isArray(a.items)) { const items = a.items.map(x => s(x, 140).trim()).filter(Boolean).slice(0, 8); return items.length ? { do: 'split', key, items } : undefined; }
+      if (a.do === 'ask' && a.to && a.text) return { do: 'ask', key, to: s(a.to, 80), text: s(a.text, 600) };
+      if (a.do === 'due' && /^\d{4}-\d{2}-\d{2}$/.test(String(a.date || ''))) return { do: 'due', key, date: String(a.date) };
+      return undefined; };
+    return json({ draft: { kind, recs: (Array.isArray(d.recs) ? d.recs : []).map(x => ({ text: s(x?.text, 400), key: s(x?.key, 20), action: act(x?.action) })).filter(x => x.text).slice(0, 5) } });
+  }
   if (kind === 'messages') return json({ draft: { kind, messages: (Array.isArray(d.messages) ? d.messages : []).map(m => ({ to: s(m?.to, 120), text: s(m?.text, 1500) })).filter(m => m.text).slice(0, 20) } });
   const secs = {}; for (const [k, v] of Object.entries(d.sections && typeof d.sections === 'object' ? d.sections : {})) secs[s(k, 60)] = s(v, 4000);
   return json({ draft: { kind, title: s(d.title, 200), sections: secs } });

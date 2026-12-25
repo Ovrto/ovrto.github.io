@@ -94,9 +94,29 @@ function moneyFacts(side) {
     late: lateMoney() }, late_work: ps.map(p => ({ project: p.name, late_tasks: pTasks(p.id).filter(t => !isClosed(t) && t.due_date && t.due_date < todayIso()).length })) };
 }
 /* ── suggestions: once a day the agent looks at the person's own tasks and says what would make the week easier ── */
-const recsFacts = () => { const today = todayIso(); return { tasks: myRecent().map(t => Object.assign(t, { late: !!(t.due && t.due < today) })),
-  waiting_on_me: S.tasks.filter(t => !isClosed(t) && turnIsMine(t) && t.assignee_id !== uid()).slice(0, 15).map(t => ({ key: taskKey(t), title: t.title, since: t.turn_since || null })),
-  sent_back: S.tasks.filter(t => !isClosed(t) && t.assignee_id === uid() && (t.sendbacks || 0) > 0).map(t => ({ key: taskKey(t), title: t.title, times: t.sendbacks })), today }; };
+const recsFacts = () => { const today = todayIso(); const moves = k => { const t = S.tasks.find(x => taskKey(x) === k); return t ? nextMoves(t).map(m => m.label) : []; };
+  return { tasks: myRecent().map(t => Object.assign(t, { late: !!(t.due && t.due < today), moves: moves(t.key) })),
+  waiting_on_me: S.tasks.filter(t => !isClosed(t) && turnIsMine(t) && t.assignee_id !== uid()).slice(0, 15).map(t => ({ key: taskKey(t), title: t.title, since: t.turn_since || null, moves: nextMoves(t).map(m => m.label) })),
+  sent_back: S.tasks.filter(t => !isClosed(t) && t.assignee_id === uid() && (t.sendbacks || 0) > 0).map(t => ({ key: taskKey(t), title: t.title, times: t.sendbacks })),
+  team: S.members.filter(m => m.user_id !== uid()).map(m => dname(prof(m.user_id))), today }; };
+/* a suggestion's one-tap action, checked again here against the task and what this person may do; anything that doesn't fit shows no button */
+function recAction(a) {
+  const t = a && S.tasks.find(x => taskKey(x) === String(a.key || '').trim()); if (!t) return null; const k = taskKey(t);
+  if (a.do === 'next') { const m = nextMoves(t).find(x => x.label === a.move); return m ? { t, verb: a.move, obj: k, ask: 'Move this task to its next step', run: () => m.fn() } : null; }
+  if (a.do === 'split' && Array.isArray(a.items) && a.items.length && !isClosed(t)) return { t, verb: 'Split into sub-tasks', obj: k, ask: 'Make these sub-tasks', list: a.items,
+    run: async () => { for (const title of a.items) await createTask({ title, parent_id: t.id, project_id: t.project_id || null, type_id: t.type_id, assignee_id: t.assignee_id || null }); toast(`${plural(a.items.length, 'sub-task')} made under ${k}`); } };
+  if (a.do === 'ask' && a.text) { const m = S.members.find(x => x.user_id !== uid() && dname(prof(x.user_id)) === a.to); if (!m) return null; const who = first(prof(m.user_id));
+    return { t, verb: 'Ask', obj: who, ask: 'Send this comment', list: [`@${who} ${a.text}`], run: async () => { const c = await addComment(t.id, `@${who} ${a.text}`, [m.user_id]); if (c) toast(`Asked ${who} on ${k}`); } }; }
+  if (a.do === 'due' && /^\d{4}-\d{2}-\d{2}$/.test(a.date || '') && a.date >= todayIso() && !isClosed(t) && (t.assignee_id === uid() || isAdmin())) return { t, verb: 'Due', obj: fmtDate(a.date), ask: 'Move the due date', run: async () => { if (await patchTask(t.id, { due_date: a.date }) !== false) toast(`${k} is due ${fmtDate(a.date)}`); } };
+  return null;
+}
+function confirmRec(x, key, i) {
+  openSheet({ title: 'Do it?', kind: 'center', key: 'rec-do', build: sh => {
+    const go_ = h('button', { class: 'btn pri', 'data-rec-yes': '1', onclick: async e => { const d0 = busy(e.currentTarget, 'Doing…'); try { closeSheet(true); await x.run(); store.set(key + '.done.' + i, true); } finally { d0(); render(); } } }, 'Do it');
+    sh.append(h('div', { class: 'sbody' }, h('p', { text: x.ask }), h('p', { class: 'notr', dir: 'auto' }, h('b', { text: taskKey(x.t) }), ' ', h('span', { text: x.t.title })), x.list ? h('ul', { class: 'recask notr' }, x.list.map(l => h('li', { dir: 'auto', text: l }))) : null),
+      h('div', { class: 'sfoot' }, h('span', { class: 'sp' }), h('button', { class: 'btn ghost', 'data-rec-no': '1', onclick: () => closeSheet() }, 'Cancel'), go_));
+  } });
+}
 const recsKey = d => `recs.${uid()}.${d?.k || ''}.${isAr() ? 'ar' : 'en'}.${todayIso()}`;
 let recsLoading = null;
 async function loadRecs(d, force) {
@@ -114,8 +134,10 @@ function recsBlock(d) {
   const byKey = k => k && S.tasks.find(t => taskKey(t) === String(k).trim());
   return h('div', { class: 'agentrecs', 'data-recs': String(recs.length) },
     h('div', { class: 'agentrecs-h' }, h('b', { text: 'Suggestions for you' }), h('button', { class: 'lnk', 'data-recs-again': '1', onclick: e => { busy(e.currentTarget, '…'); loadRecs(d, true); } }, 'Refresh')),
-    h('ul', {}, recs.map(r => { const t = byKey(r.key);
-      return h('li', { dir: 'auto' }, h('span', { class: 'notr', text: r.text }), t ? h('button', { class: 'chipbtn sm notr', 'data-rec-open': taskKey(t), 'aria-label': taskKey(t), onclick: () => openTask(t.id) }, taskKey(t), ' ›') : null); })));
+    h('ul', {}, recs.map((r, i) => { const t = byKey(r.key); const k = recsKey(d); const done = store.get(k + '.done.' + i); const x = !done && recAction(r.action);
+      return h('li', { dir: 'auto', class: done ? 'recdone' : '' }, h('span', { class: 'notr', text: r.text }), t ? h('button', { class: 'chipbtn sm notr', 'data-rec-open': taskKey(t), 'aria-label': taskKey(t), onclick: () => openTask(t.id) }, taskKey(t), ' ›') : null,
+        x ? h('button', { class: 'btn sm recdo', 'data-rec-do': r.action.do, onclick: () => confirmRec(x, k, i) }, icon('check', 13), h('span', { text: x.verb }), h('span', { class: 'notr', text: ' ' + x.obj })) : null,
+        done ? h('span', { class: 'sm mute', 'data-rec-done': '1', text: ' Done' }) : null); })));
 }
 /* ── the card on the person's home page ── */
 const deptShort = d => d.k === 'design' && !wsDeptCfg()?.names?.design ? 'Design' : d.l.split(' /')[0];
