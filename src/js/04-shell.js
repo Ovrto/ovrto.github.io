@@ -89,7 +89,9 @@ function renderSide() {
 /* The side menu stays short: My turn, Chat and the pages this person's job needs; everything else waits under More */
 function sideMain(pairs) {
   const pins = deptPins(); const CORE = ['home', 'myturn', 'chat'];
-  const top = pairs.filter(([k]) => CORE.includes(k) || pins.includes(k) || S.route.v === k || (k === 'review' && reviewCount() > 0));
+  // the open page joins the top list only while More is closed (so you still see where you are); with More open it stays in place, so nothing moves under the mouse
+  const moreOpen = store.get('sideMore', false);
+  const top = pairs.filter(([k]) => CORE.includes(k) || pins.includes(k) || (!moreOpen && S.route.v === k) || (k === 'review' && reviewCount() > 0));
   const rest = pairs.filter(x => !top.includes(x));
   const out = sideOrder(top);
   if (!rest.length && !hasHiddenPages()) return out;
