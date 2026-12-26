@@ -825,7 +825,7 @@ function openMore() {
           dealsInMenu() && !pinned('deals') && !pageHidden('deals') ? it('deal', 'Deals', () => go({ v: 'deals' })) : null,
           ...['tickets', 'visits', 'devices'].filter(v => !pinned(v) && !pageHidden(v)).map(v => it(PAGE_ICON[v], PAGE_LABEL[v], () => go({ v })))]),
         ...moreGroup('Team', [
-          pinned('approvals') ? null : it('check', 'Approvals', () => go({ v: 'approvals' }), approvalsBadge() ? h('span', { class: 'badge', text: String(approvalsBadge()) }) : null),
+          pinned('approvals') || approvalsBadge() ? null : it('check', 'Approvals', () => go({ v: 'approvals' })), // with something waiting it already sits up top, next to Notifications
           it('leave', 'Going on leave', () => openLeave()),
           canInvite() ? it('invite', 'Add members', () => openInviteSheet()) : null,
           inDept(myMember(), 'hr', 'management') || isAdmin() ? it('invite', 'Start onboarding', () => openOnboarding()) : null]),
